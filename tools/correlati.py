@@ -25,6 +25,6 @@ for c in cards:
         + f'<span class="rel-txt"><small>{x["tools"]}</small><strong>{x["title"]}</strong></span></a>' for x in pick)
     block = f'{START}\n  <aside class="related" aria-label="Altri appunti">\n    <p class="label">Potrebbe interessarti anche</p>\n    <div class="rel-grid">{items}\n    </div>\n    <a class="rel-all" href="../">Tutti gli appunti &rarr;</a>\n  </aside>\n  {END}\n'
     page = re.sub(re.escape(START) + r'.*?' + re.escape(END) + r'\n', '', page, flags=re.S)
-    page = page.replace('  </article>\n</main>', '  </article>\n  ' + block + '</main>', 1)
+    page = re.sub(r'  </article>\n\s*</main>', lambda m: '  </article>\n  ' + block + '</main>', page, count=1)
     open(p, 'w').write(page)
 print('ok', len(cards))
