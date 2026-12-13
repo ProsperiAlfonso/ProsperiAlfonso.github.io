@@ -1,0 +1,24 @@
+{
+ "n": 17,
+ "date": "2027-04-25",
+ "slug": "router-casa-sicuro-password-rete-ospiti",
+ "cat": "accessori",
+ "title": "Il router di casa al sicuro: password, aggiornamenti e rete per gli ospiti",
+ "card_blog": "Il router è la porta di casa su internet, ma quasi nessuno lo guarda dopo l'installazione. Password, aggiornamenti, WPS e rete ospiti: i controlli da fare.",
+ "card_home": "Router di casa: password, aggiornamenti e rete ospiti, i controlli da fare.",
+ "cat_label": "Accessori",
+ "date_label": "25 aprile 2027",
+ "posts": {
+  "x": "La password del router è ancora quella sull'adesivo sotto il modem? Il router è la porta di casa su internet: password, aggiornamenti, WPS e rete ospiti, i controlli da fare in mezz'ora 👇\n{URL}",
+  "fb": "Quando è stata l'ultima volta che hai guardato le impostazioni del router?\nPer molti la risposta è: mai, da quando l'ha installato il tecnico.\nEppure da lì passano telefoni, computer, TV e telecamere di casa.\n\nNel nuovo articolo spiego, in modo semplice:\n• perché cambiare la password di amministrazione dell'adesivo\n• come scegliere password, protezione e nome del Wi-Fi\n• aggiornamenti, WPS e accesso remoto: cosa tenere acceso e cosa no\n• come usare la rete ospiti per amici e oggetti smart\n• router dell'operatore o router tuo: cosa cambia\nMezz'ora di controlli, una volta per tutte.\n\nL'articolo completo qui 👇\n{URL}",
+  "ig": "Il router è la porta di casa su internet: è chiusa bene?\nPassword, aggiornamenti, WPS e rete ospiti spiegati senza parole difficili.\nLe trovi una per una nelle slide 👉 e nella guida completa sul blog, link in bio.\n\n#router #wifi #sicurezzainformatica #casasmart #tecnologia",
+  "li": "Il router di casa è spesso il dispositivo più trascurato, ma è quello da cui passa tutto.\nL'Agenzia per la cybersicurezza nazionale consiglia poche regole semplici per la rete domestica.\n\nNel nuovo articolo ho raccolto:\n• come cambiare le credenziali predefinite\n• quali impostazioni Wi-Fi scegliere\n• perché separare gli oggetti smart con la rete ospiti\n• cosa sapere sulla libertà di modem\nLa sicurezza di casa comincia da una scatola con le lucine.\n\nL'articolo completo qui 👇\n{URL}\n\n#Cybersicurezza #SicurezzaInformatica #SmartHome"
+ },
+ "ig_alt": [
+  "Copertina: il router di casa al sicuro, password, aggiornamenti e rete per gli ospiti",
+  "Slide 1: cambia la password di amministrazione del router, quella stampata sull'adesivo",
+  "Slide 2: password Wi-Fi lunga, protezione WPA3 o WPA2 e nome della rete anonimo",
+  "Slide 3: aggiornamenti automatici attivi, WPS, accesso remoto e UPnP spenti",
+  "Slide 4: rete ospiti per amici e oggetti smart, e controllo dei dispositivi collegati"
+ ]
+}

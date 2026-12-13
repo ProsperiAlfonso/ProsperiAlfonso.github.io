@@ -1,0 +1,24 @@
+{
+ "n": 7,
+ "date": "2027-02-14",
+ "slug": "verifica-due-passaggi-come-attivarla",
+ "cat": "approfondimenti",
+ "title": "Verifica in due passaggi: come attivarla su email, banca e social",
+ "card_blog": "Con la verifica in due passaggi chi ruba la tua password resta fuori. Quali metodi scegliere e come attivarla su email, social, Amazon e PayPal.",
+ "card_home": "Verifica in due passaggi: cos'è e come attivarla sugli account che usi.",
+ "cat_label": "Approfondimenti",
+ "date_label": "14 febbraio 2027",
+ "posts": {
+  "x": "Qualcuno ha la tua password? Con la verifica in due passaggi resta comunque fuori. Quale metodo scegliere e come attivarla su Google, Apple, social, Amazon e PayPal 👇\n{URL}",
+  "fb": "Ti è mai arrivato un avviso di accesso al tuo account da un dispositivo che non conosci?\nSignifica che qualcuno ha provato la tua password.\nCon la verifica in due passaggi attiva, quel tentativo finisce lì.\n\nNel nuovo articolo spiego, in modo semplice:\n• cos'è la verifica in due passaggi\n• quali metodi sono più sicuri dell'SMS\n• come attivarla su Google, Apple, Facebook e Instagram\n• cosa cambia per Amazon, banca e PayPal\n• come non restare chiusi fuori quando cambi telefono\nDieci minuti per account, una volta sola.\n\nL'articolo completo qui 👇\n{URL}",
+  "ig": "La password da sola non basta più.\nCos'è la verifica in due passaggi e come attivarla sugli account che usi ogni giorno.\nLe trovi una per una nelle slide 👉 e nella guida completa sul blog, link in bio.\n\n#sicurezza #password #privacy #truffe #tecnologia",
+  "li": "Molti furti di account partono da una password rubata o riusata.\nLa verifica in due passaggi è la difesa più semplice, ma tanti non la attivano ancora.\n\nNel nuovo articolo ho raccolto:\n• i tipi di secondo passaggio e quali sono più sicuri\n• come attivarla su Google, Apple, social, Amazon e PayPal\n• come funziona l'autenticazione forte in banca con la PSD2\n• come gestire codici di backup e cambio di telefono\nUn secondo passaggio oggi evita un account perso domani.\n\nL'articolo completo qui 👇\n{URL}\n\n#Cybersecurity #SicurezzaInformatica #Privacy"
+ },
+ "ig_alt": [
+  "Copertina: verifica in due passaggi, come attivarla su email, social e acquisti",
+  "Slide 1: password più telefono, chi ruba la password resta fuori",
+  "Slide 2: app di autenticazione, notifica e passkey sono più sicure dell'SMS",
+  "Slide 3: dove attivarla su Facebook, Instagram, Amazon e PayPal",
+  "Slide 4: stampa i codici di backup e prepara il cambio di telefono"
+ ]
+}

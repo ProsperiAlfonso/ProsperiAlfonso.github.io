@@ -1,0 +1,24 @@
+{
+ "n": 12,
+ "date": "2027-03-21",
+ "slug": "backup-telefono-android-cosa-salva-google",
+ "cat": "telefonia",
+ "title": "Backup del telefono Android: cosa salva Google e cosa no",
+ "card_blog": "Il backup di Google salva app, contatti, SMS e impostazioni, ma non tutto. Cosa resta fuori, quanto spazio occupa e come controllare che funzioni prima che serva.",
+ "card_home": "Backup Android: cosa salva Google, cosa no e come controllarlo.",
+ "cat_label": "Telefonia",
+ "date_label": "21 marzo 2027",
+ "posts": {
+  "x": "Il backup di Google su Android salva app, contatti, SMS e impostazioni. Ma WhatsApp, file scaricati, musica e app della banca restano fuori. Cosa salva davvero e come controllare che funzioni 👇\n{URL}",
+  "fb": "Sei sicuro che il tuo telefono Android sia davvero tutto salvato su Google?\nIl backup automatico fa molto, ma non tutto.\nE spesso lo si scopre solo quando il telefono si rompe.\n\nNel nuovo articolo spiego, in modo semplice:\n• cosa salva il backup di Google\n• dove si attiva e si controlla\n• cosa resta fuori, da WhatsApp ai file scaricati\n• quanto spazio occupa nei 15 GB gratuiti\n• come mettere al sicuro il resto\nUn controllo di cinque minuti oggi può salvarti parecchi ricordi.\n\nL'articolo completo qui 👇\n{URL}",
+  "ig": "Il backup di Google non salva tutto il telefono.\nCosa include, cosa resta fuori e come controllare che funzioni.\nLe trovi una per una nelle slide 👉 e nella guida completa sul blog, link in bio.\n\n#android #backup #smartphone #google #consigli",
+  "li": "Molti pensano che con l'account Google il telefono sia salvato per intero.\nIn realtà il backup di Android copre molto, ma lascia fuori dati importanti.\n\nNel nuovo articolo ho raccolto:\n• cosa salva il backup di Google e dove si controlla\n• cosa resta fuori: WhatsApp, file, musica, app bancarie\n• come pesa sui 15 GB gratuiti\n• come verificare che il backup funzioni davvero\nUn backup che non hai mai controllato è solo una speranza.\n\nL'articolo completo qui 👇\n{URL}\n\n#Android #Backup #SicurezzaDigitale"
+ },
+ "ig_alt": [
+  "Copertina: backup del telefono Android, cosa salva Google e cosa no",
+  "Slide 1: il backup salva app, contatti, chiamate, SMS e impostazioni, foto solo con Google Foto",
+  "Slide 2: WhatsApp, file scaricati, musica e app della banca restano fuori",
+  "Slide 3: i backup contano nei 15 GB gratuiti dell'account Google",
+  "Slide 4: controlla la data dell'ultimo backup e copia i file su PC o Drive"
+ ]
+}
