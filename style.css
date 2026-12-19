@@ -298,8 +298,8 @@ a.project:hover h3::after { opacity: 1; transform: translate(.12em, -.27em); }
 .shot-app-indaco{background:#D9E1F7;color:#5B74C9}
 .shot-app-indaco img{object-position:center 4%}
 .shot-app-gold img{object-position:center 35%}
-.shot-app-seul{background:#F6DADA;color:#C8505A}
-.badge-seul{background:#F6DADA}
+.shot-app-seul{background:#FFF1A8;color:#C9A400}
+.badge-open.badge-seul{background:#FFF1A8}
 .badge-open{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;color:var(--navy);background:#FDE7B0;border-radius:999px;padding:4px 12px}
 
 /* Appunti in home: anteprime e altri appunti */
