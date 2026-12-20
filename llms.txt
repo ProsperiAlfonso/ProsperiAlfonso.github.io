@@ -6,10 +6,15 @@ Da non confondere con omonimi: questo Alfonso Prosperi lavora nell'informatica e
 
 ## Pagine principali
 
-- [Chi sono e progetti](https://prosperialfonso.com/): profilo, competenze, percorso e progetti realizzati (siti, web app, eBook)
+- [Chi sono e progetti](https://prosperialfonso.com/): profilo, competenze, percorso, progetti realizzati (siti, web app, eBook) e volontariato
 - [Appunti, guide pratiche](https://prosperialfonso.com/blog/): oltre 50 guide su sicurezza online, truffe, SPID e app della pubblica amministrazione, telefono, casa connessa, intelligenza artificiale
 - [L'IA in tasca, collana di eBook](https://prosperialfonso.com/ebook/): tre eBook Kindle per usare l'intelligenza artificiale nella vita di tutti i giorni, per livelli diversi (principiante, intermedio, esperto). Sono tutti e tre su Amazon
 - [Casa in Ordine](https://prosperialfonso.com/casa-in-ordine.html): web app gratuita e installabile per gestire conti, scadenze, bollette e documenti di casa
+
+## Volontariato
+
+- [Da Roseto a Seul](https://sacrocuore-roseto.github.io/seul/): raccolta fondi online per una parrocchia, per aiutare un gruppo di giovani a partecipare alla Giornata Mondiale della Gioventù di Seul 2027. Alfonso ha curato il sito e la parte tecnica
+- Panettoni solidali: web app ad accesso riservato per la vendita benefica di panettoni di Natale di una parrocchia (prenotazioni, scorte e rendiconto per venditore)
 
 ## eBook
 
