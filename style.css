@@ -300,6 +300,7 @@ a.project:hover h3::after { opacity: 1; transform: translate(.12em, -.27em); }
 .shot-app-gold img{object-position:center 35%}
 .shot-app-seul{background:#FFF1A8;color:#C9A400}
 .shot-app-seul img{object-position:center 55%}
+.shot-app-panettoni{background:#F7DCCB;color:#C46A3A}
 .badge-open.badge-seul{background:#FFF1A8}
 .badge-open{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;color:var(--navy);background:#FDE7B0;border-radius:999px;padding:4px 12px}
 
