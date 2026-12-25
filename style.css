@@ -298,6 +298,7 @@ a.project:hover h3::after { opacity: 1; transform: translate(.12em, -.27em); }
 .shot-app-indaco{background:#D9E1F7;color:#5B74C9}
 .shot-app-indaco img{object-position:center 4%}
 .shot-app-fgas{background:#D6EEF2;color:#2E8FA3}
+.shot-app-fgas img{object-position:center 4%}
 .shot-app-gold img{object-position:center 35%}
 .shot-app-seul{background:#FFF1A8;color:#C9A400}
 .shot-app-seul img{object-position:center 55%}
