@@ -1,0 +1,35 @@
+name: Avvisa Bing (IndexNow)
+
+# Dopo ogni pubblicazione manda a Bing le pagine nuove o modificate.
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Pubblica articoli in coda"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  avvisa:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Attendi la pubblicazione delle pagine
+        if: github.event_name != 'workflow_dispatch'
+        run: sleep 120
+      - name: Avvisa Bing
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python3 tools/indexnow.py --tutte
+          elif [ "${{ github.event_name }}" = "push" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            python3 tools/indexnow.py "${{ github.event.before }}" "${{ github.sha }}"
+          else
+            python3 tools/indexnow.py HEAD~1 HEAD
+          fi
