@@ -296,7 +296,7 @@ a.project:hover h3::after { opacity: 1; transform: translate(.12em, -.27em); }
 .shot-img{display:block;width:100%;flex:1;min-height:0;object-fit:cover;object-position:top left;border-radius:10px;box-shadow:0 6px 18px rgba(11,42,85,.15)}
 .shot-app-gold{background:#FDE7B0;color:#C99A1E}
 .shot-app-indaco{background:#D9E1F7;color:#5B74C9}
-.shot-app-indaco img{object-position:center 4%}
+.shot-app-indaco img{object-position:center 30%}
 .shot-app-fgas{background:#D6EEF2;color:#2E8FA3}
 .shot-app-fgas img{object-position:center 30%}
 .shot-app-gold img{object-position:center 35%}
