@@ -1,5 +1,5 @@
 // Casa in Ordine: funziona anche senza rete. Cambia VERSIONE a ogni aggiornamento.
-const VERSIONE = 'cio2-v3';
+const VERSIONE = 'cio2-v4';
 const FILE = ['./', 'index.html', 'manifest.webmanifest', 'icona.svg', 'icona-192.png', 'icona-512.png', 'qr.png',
   '../../assets/fonts/barlow-latin-400-normal.woff2', '../../assets/fonts/barlow-latin-500-normal.woff2',
   '../../assets/fonts/barlow-latin-600-normal.woff2', '../../assets/fonts/barlow-condensed-latin-500-normal.woff2',
@@ -15,7 +15,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).then(r => { if (r.ok && !r.redirected) { const c = r.clone(); caches.open(VERSIONE).then(x => x.put('index.html', c)); } return r; }).catch(() => caches.match('index.html')));
+    e.respondWith(fetch(e.request).then(r => { if (r.ok && !r.redirected && /\/(index\.html)?$/.test(new URL(e.request.url).pathname)) { const c = r.clone(); caches.open(VERSIONE).then(x => x.put('index.html', c)); } return r; }).catch(() => caches.match('index.html')));
     return;
   }
   e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));

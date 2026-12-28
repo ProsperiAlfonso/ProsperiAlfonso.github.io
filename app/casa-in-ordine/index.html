@@ -171,12 +171,12 @@ h3::first-letter{text-transform:uppercase}
 .badge{min-width:48px;height:48px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;font-weight:600;line-height:1;flex:0 0 48px}
 .badge b{font-size:20px}.badge small{font-size:11px;font-family:Barlow,system-ui,sans-serif;font-weight:500}
 .badge.word b{font-size:15px;text-transform:uppercase;letter-spacing:.02em}
-.alert p{flex:1;font-size:15px;line-height:1.3;min-width:0}
+.alert p{flex:1;font-size:15px;line-height:1.3;min-width:0;overflow-wrap:anywhere}
 .alert p small{display:block;color:var(--muted);font-size:13px}
 .row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
 .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:0 0 38px}
-.row .t{flex:1;line-height:1.25;min-width:0}
+.row .t{flex:1;line-height:1.25;min-width:0;overflow-wrap:anywhere}
 .row .t small{display:block;color:var(--muted);font-size:13px}
 .amt{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .amt.e{color:var(--green)}
@@ -506,12 +506,13 @@ const CU={
 const CE={stip:['Stipendio','wallet','#1E9E6A'],rimb:['Rimborsi','back','#2B68B0'],regali:['Regali','gift','#B05FA8'],altroE:['Altro','dots','#A9B6C7']};
 const CS={doc:['Documento','id','#2B68B0'],auto:['Auto','car','#3A8FB7'],fisco:['Fisco e tasse','receipt','#5F7089'],assic:['Assicurazione','shield','#5B6CD9'],casa:['Casa','home','#E0A030'],altro:['Altro','dots','#A9B6C7']};
 function parseImp(t){t=String(t||'').replace(/[\s€]/g,'');if(!t)return 0;
+  if(/,.*[.,]/.test(t))return 0;
   if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');else if(!/^\d+\.\d{1,2}$/.test(t))t=t.replace(/\./g,'');
-  const v=Math.round(parseFloat(t)*100)/100;return v>0&&isFinite(v)?v:0}
+  if(!/^\d*(\.\d*)?$/.test(t))return 0;const v=Math.round(parseFloat(t)*100)/100;return v>0&&isFinite(v)?v:0}
 const tint=c=>c+'1F';
 const cu=k=>CU[k]||CU.altro,ce=k=>CE[k]||CE.altroE,cs=k=>CS[k]||CS.altro;
 const K='casainordine.v1';
-const eur=n=>{const v=Math.abs(n).toFixed(2).split('.');return (n<0?'-':'')+v[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+v[1]+' €'};
+const eur=n=>{n=Math.round(n*100)/100;const v=Math.abs(n).toFixed(2).split('.');return (n<0?'-':'')+v[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+v[1]+' €'};
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const pd=s=>{const a=s.split('-');return new Date(+a[0],a[1]-1,+a[2])};
@@ -525,8 +526,11 @@ let db; try{db=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!db){db=(!prof||prof.mode==='esempio')?Object.assign(demo(),{demo:true}):{mov:[],scad:[],app:[]}}
 db.app=db.app||[];db.del=db.del||[];db.bol=db.bol||[];db.cart=db.cart||[];
 // uscite/entrate segnate pagate ma con data futura (anche inserite prima di questa regola o da un altro dispositivo) diventano da pagare
+// primo dato vero inserito dalla demo: via gli esempi, da qui in poi è un ospite
+function esciDemo(){if(!db.demo)return;db={mov:[],scad:[],app:[],del:[],doc:[],bol:[],cart:[]};if(prof&&prof.mode==='esempio'){prof={mode:'ospite'};saveProf()}}
 function normFut(){if(db.demo)return 0;const oggi=iso(new Date());let n=0;db.mov.forEach(m=>{if(m.st!=='p'&&!m.sc&&m.d>oggi){m.st='p';m.ant=0;m.u=Date.now();n++}});return n}
-function localSave(){try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}}
+function localSave(){try{localStorage.setItem(K,JSON.stringify(db));localSave.ko=false;return true}catch(e){
+  if(!localSave.ko){localSave.ko=true;setTimeout(()=>ask('Dati non salvati','La memoria del browser è piena o non disponibile: le ultime modifiche si perdono quando chiudi l\'app. Esporta subito un backup dal menu, poi libera un po\' di spazio sul telefono.','Ho capito',()=>{localSave.ko=false},false,()=>{localSave.ko=false}),700)}return false}}
 function store(){if(db.demo)return;localSave();if(prof&&prof.mode==='google'){prof.dirty=true;saveProf();clearTimeout(store.t);store.t=setTimeout(()=>sync(false),1500)}}
 function demo(){
   const m=[],now=new Date(),add=(off,day,t,imp,cat,nota)=>{if(off===0&&day>now.getDate())day=Math.max(1,day%now.getDate()||1);m.push({id:uid(),t,imp,cat,d:iso(new Date(now.getFullYear(),now.getMonth()-off,day)),n:nota||''})};
@@ -553,7 +557,9 @@ let sel=iso(new Date());
 const $=id=>document.getElementById(id);
 const paid=m=>m.st!=='p';
 // contano i movimenti pagati dopo la data del saldo; per lo stesso giorno, quelli inseriti o segnati pagati dopo aver scritto il saldo
-function contoNow(){const c=db.conto;if(!c)return 0;return db.mov.filter(m=>paid(m)&&(m.d>c.d||(m.d===c.d&&(m.u||0)>(c.u||0)))).reduce((a,m)=>a+(m.t==='E'?m.imp:-m.imp),+c.imp||0)}
+// c = momento in cui la voce è stata pagata o il saldo è stato scritto: a differenza di u non cambia con le modifiche o con l'importazione
+const quando=x=>x.c!=null?x.c:(x.u||0);
+function contoNow(){const c=db.conto;if(!c)return 0;return db.mov.filter(m=>paid(m)&&(m.d>c.d||(m.d===c.d&&quando(m)>quando(c)))).reduce((a,m)=>a+(m.t==='E'?m.imp:-m.imp),+c.imp||0)}
 let dueOpen=false,scadTab='list';
 
 const mvName=x=>{const c=x.t==='E'?ce(x.cat):cu(x.cat);return x.n||x.sp||c[0]};
@@ -672,10 +678,12 @@ $('grid').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if
 let tipo='U',cat='spesa',scat='doc',stato='ok',editId=null;
 const futuro=d=>!!d&&d>iso(new Date());
 // ---- ricorrenze: aggiunge n mesi tenendo il giorno (31 -> ultimo giorno del mese)
-function addMesi(d,n){const [y,m,g]=d.split('-').map(Number);const t=new Date(y,m-1+n,1);const last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();return iso(new Date(t.getFullYear(),t.getMonth(),Math.min(g,last)))}
+function addMesi(d,n,gr){const [y,m,g]=d.split('-').map(Number);const t=new Date(y,m-1+n,1);const last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();return iso(new Date(t.getFullYear(),t.getMonth(),Math.min(gr||g,last)))}
 // ripetizione: un numero = mesi (1, 2, 3, 6, 12...), "wN" = ogni N settimane
 const isW=r=>typeof r==='string'&&r[0]==='w';
-function addRip(d,r){if(isW(r)){const [y,m,g]=d.split('-').map(Number);return iso(new Date(y,m-1,g+7*(+r.slice(1)||1)))}return addMesi(d,+r)}
+// gr = giorno del mese d'origine (29, 30, 31): dopo un mese corto si torna lì
+const giornoOrig=(x,d)=>x.gr||(+d.slice(8)>28&&!isW(x.rip)?+d.slice(8):0);
+function addRip(d,r,gr){if(isW(r)){const [y,m,g]=d.split('-').map(Number);return iso(new Date(y,m-1,g+7*(+r.slice(1)||1)))}return addMesi(d,+r,gr)}
 function ripTxt(r){if(!r)return '';if(isW(r)){const n=+r.slice(1);return n===1?'ogni settimana':`ogni ${n} settimane`}const n=+r;return n===1?'ogni mese':n===12?'ogni anno':n%12===0?`ogni ${n/12} anni`:`ogni ${n} mesi`}
 function getRip(p){const v=$(p+'Rip').value;if(v==='0')return undefined;if(v==='c'){const n=Math.min(99,Math.max(1,parseInt($(p+'RipN').value,10)||1));return $(p+'RipU').value==='w'?'w'+n:n}return isW(v)?v:+v}
 function setRip(p,r){const sel=$(p+'Rip'),v=r?String(r):'0';if([...sel.options].some(o=>o.value===v)){sel.value=v;$(p+'RipC').hidden=true}else{sel.value='c';$(p+'RipC').hidden=false;$(p+'RipN').value=isW(r)?r.slice(1):r;$(p+'RipU').value=isW(r)?'w':'m'}}
@@ -692,16 +700,16 @@ const FLAG_DEF={fRip:'1',sRip:'12',fAnt:'3',sAnt:'7'};
 ['fAnt','sAnt','sRip','sRipN','sRipU','fRipN','fRipU'].forEach(k=>$(k).addEventListener('change',()=>optSum(k[0])));
 function ripChange(p){$(p+'RipC').hidden=$(p+'Rip').value!=='c';if(p==='f')autoUI();optSum(p)}
 // crea la prossima voce di una spesa/entrata che si ripete (id prevedibile: due dispositivi non la creano doppia)
-function nextOcc(x,base){if(!x.rip)return null;const ser=x.ser||x.id,d=addRip(base,x.rip),id=ser+'-'+d.replace(/-/g,'');
+function nextOcc(x,base){if(!x.rip)return null;const ser=x.ser||x.id,gr=giornoOrig(x,base),d=addRip(base,x.rip,gr),id=ser+'-'+d.replace(/-/g,'');
   if(db.mov.some(m=>m.id===id)||(db.del||[]).some(t=>t.id===id))return null;
-  const n={id,u:Date.now(),t:x.t,imp:x.imp,cat:x.cat,n:x.n,sp:x.sp||'',d,st:'p',ant:x.ant!=null?x.ant:0,rip:x.rip,ser};if(x.auto)n.auto=true;db.mov.push(n);
+  const n={id,u:Date.now(),t:x.t,imp:x.imp,cat:x.cat,n:x.n,sp:x.sp||'',d,st:'p',ant:x.ant!=null?x.ant:0,rip:x.rip,ser};if(gr)n.gr=gr;if(x.auto)n.auto=true;db.mov.push(n);
   delete x.rip;delete x.auto;x.ser=ser;return n}
 // segna pagata (a mano o in automatico) e, se si ripete, prepara la prossima
-function markPaid(x,d){const due=x.d;x.sc=due;x.d=d;delete x.st;delete x.ant;x.u=Date.now();return nextOcc(x,due)}
+function markPaid(x,d){const due=x.d;x.sc=due;x.d=d;delete x.st;delete x.ant;x.u=x.c=Date.now();return nextOcc(x,due)}
 // addebiti automatici arrivati alla data e scadenze ricorrenti passate
 function runAuto(){if(db.demo)return 0;const oggi=iso(new Date());let n=0;
   for(let k=0;k<24;k++){const due=db.mov.filter(m=>m.st==='p'&&m.auto&&m.d<=oggi);if(!due.length)break;due.forEach(m=>{markPaid(m,m.d);n++})}
-  db.scad.forEach(s=>{if(s.rip&&s.d<oggi){let d=s.d;while(d<oggi)d=addRip(d,s.rip);s.d=d;s.u=Date.now();n++}});return n}
+  db.scad.forEach(s=>{if(s.rip&&s.d<oggi){let d=s.d;const gr=giornoOrig(s,d);while(d<oggi)d=addRip(d,s.rip,gr);if(gr)s.gr=gr;s.d=d;s.u=Date.now();n++}});return n}
 function autoUI(){const a=$('fAuto').checked,e=tipo==='E';$('fAutoL').textContent=e?'Accredito automatico':'Addebito automatico';
   $('fAutoHint').hidden=!a;if(a)$('fAutoTxt').innerHTML=`Non devi fare niente: arrivata la data, la voce passa da sola tra le ${e?'entrate incassate':'uscite pagate'}.`;if($('fRipVal'))optSum('f')}
 $('fRip').onchange=()=>ripChange('f');$('sRip').onchange=()=>ripChange('s');['fRipN','fRipU'].forEach(k=>$(k).addEventListener('input',autoUI));$('fAuto').onchange=()=>{setStato($('fAuto').checked?'p':stato);autoUI();optSum('f')};
@@ -712,7 +720,7 @@ $('fData').addEventListener('input',checkFut);$('fData').addEventListener('chang
 function setStato(s){if(s==='ok'&&(tipo==='U'||tipo==='E')&&futuro($('fData').value))s='p';stato=s;document.querySelectorAll('#fStato button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));const p=s==='p';
   $('fDataL').textContent=p?($('fAuto').checked?(tipo==='E'?'Accredito il':'Addebito il'):'Scade il'):tipo==='E'?'Incassata il':'Pagata il';$('fAntWrap').hidden=!p;if($('fRipVal'))optSum('f');$('fAutoWrap').style.display=p?'':'none';if(!p&&$('fAuto').checked){$('fAuto').checked=false}if(typeof autoUI==='function')autoUI()}
 $('fStato').onclick=e=>{const b=e.target.closest('button');if(b)setStato(b.dataset.s)};
-function chips(el,set,selk,cb){el.innerHTML=Object.entries(set).map(([k,v])=>`<button data-k="${k}" class="${k===selk?'on':''}">${ico(v[1],v[2],16)} ${v[0]}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset.k)}}
+function chips(el,set,selk,cb){el.innerHTML=Object.entries(set).map(([k,v])=>`<button data-k="${esc(k)}" class="${k===selk?'on':''}">${ico(v[1],v[2],16)} ${esc(v[0])}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset.k)}}
 function setTipo(t){tipo=t;document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('fMov').hidden=!(t==='U'||t==='E');$('fScad').hidden=t!=='S';$('fApp').hidden=t!=='A';
   $('shTitle').textContent=t==='S'?'Nuova scadenza':t==='A'?'Nuovo impegno':'Nuovo movimento';
   if(t==='U'){cat='spesa';chips($('fCat'),CU,cat,k=>{cat=k;specToggle()})}if(t==='E'){cat='stip';chips($('fCat'),CE,cat,k=>{cat=k;specToggle()})}specToggle();
@@ -733,7 +741,7 @@ function closeSheet(){$('sheet').classList.remove('on');setTimeout(()=>$('bg').s
 $('fab').onclick=()=>view==='doc'?(docTab==='bol'?openBolForm(null,bolFolder):openDocForm()):openSheet();$('bg').onclick=closeSheet;
 document.addEventListener('click',e=>{if(e.target.closest('#addDay'))openSheet('S')});
 // sostituisce (modifica) o aggiunge
-function put(arr,o){const i=editId?arr.findIndex(x=>x.id===editId):-1;if(i>=0){const old=arr[i];arr[i]={...old,...o,id:old.id,u:Date.now()};return null}const id=uid();arr.push({...o,id,u:Date.now()});return id}
+function put(arr,o){const i=editId?arr.findIndex(x=>x.id===editId):-1;if(i>=0){const old=arr[i],n={...old,...o,id:old.id,u:Date.now()};if(arr===db.mov)n.c=old.st==='p'&&o.st!=='p'?n.u:quando(old);if(o.d!==old.d)delete n.gr;arr[i]=n;return null}const id=uid(),u=Date.now(),n={...o,id,u};if(arr===db.mov)n.c=u;arr.push(n);return id}
 $('save').onclick=()=>{
   let nuovo=null,msg='';const wasEdit=!!editId;
   if(tipo==='S'){if(!$('sTit').value.trim()||!$('sData').value){toast('Scrivi cosa scade e la data');return}nuovo=put(db.scad,{tit:$('sTit').value.trim(),cat:scat,d:$('sData').value,ant:+$('sAnt').value,rip:getRip('s')});{const x=db.scad.find(y=>y.id===(nuovo||editId));if(x&&!x.rip)delete x.rip}msg=+$('sAnt').value?'Scadenza salvata. Vuoi il promemoria?':''}
@@ -743,8 +751,9 @@ $('save').onclick=()=>{
     if(futuro(o.d))stato='p';
     if(stato==='p'){o.st='p';o.ant=+$('fAnt').value}else{o.st=undefined;o.ant=undefined}
     const rip=getRip('f');o.rip=rip||undefined;o.auto=(stato==='p'&&$('fAuto').checked)||undefined;
+    const prima=editId?db.mov.find(x=>x.id===editId):null,scadeva=prima&&prima.st==='p'?prima.d:null;
     nuovo=put(db.mov,o);const cur=db.mov.find(x=>x.id===(nuovo||editId));
-    if(cur){['st','ant','rip','auto'].forEach(k=>{if(cur[k]===undefined)delete cur[k]});if(stato!=='p'&&cur.rip){const nx=nextOcc(cur,cur.d);if(nx)msg=msg||''}}
+    if(cur){['st','ant','rip','auto'].forEach(k=>{if(cur[k]===undefined)delete cur[k]});if(stato!=='p'&&scadeva&&!cur.sc)cur.sc=scadeva;const bl=(db.bol||[]).find(b=>b.mv===cur.id);if(stato!=="p"&&prima&&prima.gr)cur.gr=prima.gr;if(bl){bl.imp=cur.imp;if(stato==='p')bl.scad=cur.d;bl.u=Date.now()}if(stato!=='p'&&cur.rip){const nx=nextOcc(cur,scadeva||cur.d);if(nx)msg=msg||''}}
     if(stato==='p'&&+$('fAnt').value)msg=(tipo==='E'?'Entrata da incassare':'Spesa da pagare')+' salvata. Vuoi il promemoria?'}
   editId=null;store();closeSheet();render();
   if(nuovo&&msg&&(tipo!=='U'&&tipo!=='E'||stato==='p'))snack(msg,nuovo);else if(wasEdit)toast('Modifiche salvate');else if(nuovo)toast(tipo==='S'?'Scadenza salvata':'Salvato');
@@ -785,7 +794,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ics]');if(
   if(mv)s={id:mv.id,d:mv.d,ant:mv.ant||1,tit:(mv.t==='E'?'Da incassare: ':'Da pagare: ')+mvName(mv)+' '+eur(mv.imp)};if(!s&&!a)return;
   const stamp='DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';let ev;
   if(s){const n=pd(s.d);n.setDate(n.getDate()+1);
-    ev=['UID:'+s.id+'@casainordine',stamp,'DTSTART;VALUE=DATE:'+s.d.replace(/-/g,''),'DTEND;VALUE=DATE:'+iso(n).replace(/-/g,''),'SUMMARY:'+icsTxt((mv?'':'Scadenza: ')+s.tit),...alarm('-P'+s.ant+'D',s.tit),...alarm('-P1D',s.tit)];}
+    ev=['UID:'+s.id+'@casainordine',stamp,'DTSTART;VALUE=DATE:'+s.d.replace(/-/g,''),'DTEND;VALUE=DATE:'+iso(n).replace(/-/g,''),'SUMMARY:'+icsTxt((mv?'':'Scadenza: ')+s.tit),...(s.ant>1?alarm('-P'+s.ant+'D',s.tit):[]),...alarm('-P1D',s.tit)];}
   else{const d0=a.d.replace(/-/g,'');
     if(a.ora){const [h,mi]=a.ora.split(':').map(Number),end=new Date(pd(a.d).setHours(h+1,mi));
       ev=['DTSTART:'+d0+'T'+pad(h)+pad(mi)+'00','DTEND:'+iso(end).replace(/-/g,'')+'T'+pad(end.getHours())+pad(end.getMinutes())+'00'];}
@@ -842,7 +851,7 @@ const _render=render;render=function(){if(normFut()+runAuto())setTimeout(store,0
   else{$('saldoLbl').textContent='Documenti di famiglia';const n=db.doc.length;$('saldo').innerHTML=n+'<span>'+(n===1?'documento':'documenti')+'</span>';renderDoc()}}applyHide()};
 function fresh(){const now=Date.now(),old=db.demo?[]:[...db.mov,...db.scad,...db.app,...(db.doc||[]),...(db.bol||[]),...(db.cart||[])].map(x=>({id:x.id,u:now}));bClear().catch(()=>{});bolFolder=null;db={mov:[],scad:[],app:[],doc:[],bol:[],cart:[],vault:{u:now,off:true},del:[...(db.demo?[]:db.del||[]),...old]};vKey=null;docCache.clear();vClear().catch(()=>{});store();cur=new Date();cur.setDate(1);sel=iso(new Date());go('home')}
 $('startBtn').onclick=()=>{prof=null;saveProf();db={mov:[],scad:[],app:[],del:[],doc:[],bol:[],cart:[]};openWelcome(true)};
-const _save=$('save').onclick;$('save').onclick=()=>{if(db.demo){db={mov:[],scad:[],app:[],del:[],doc:[],bol:[],cart:[]}}_save()};
+const _save=$('save').onclick;$('save').onclick=()=>{const ex=db.demo?db:null,pr=prof;esciDemo();_save();if(ex&&!db.mov.length&&!db.scad.length&&!db.app.length){db=ex;prof=pr;saveProf()}};
 function openMenu(){$('toast').classList.remove('on');loadGIS().catch(()=>{});$('bg2').style.display='block';requestAnimationFrame(()=>$('sheet2').classList.add('on'))}
 function closeMenu(){$('sheet2').classList.remove('on');setTimeout(()=>$('bg2').style.display='none',250)}
 $('menu').onclick=()=>{renderAcct();openMenu()};$('bg2').onclick=closeMenu;
@@ -851,7 +860,13 @@ $('mExp').onclick=async()=>{let vr=[],br=[];try{vr=await vAll()}catch(e){}try{br
 $('mImp').onclick=()=>$('impFile').click();
 $('impFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result),d=j.dati||j;
   if(!Array.isArray(d.mov)||!Array.isArray(d.scad))throw 0;
-  closeMenu();ask('Ripristinare il backup?','I dati di questo dispositivo verranno sostituiti con quelli del file scelto.','Ripristina',async()=>{const n=Date.now();db={mov:d.mov,scad:d.scad,app:Array.isArray(d.app)?d.app:[],doc:Array.isArray(d.doc)?d.doc:[],bol:Array.isArray(d.bol)?d.bol:[],cart:Array.isArray(d.cart)?d.cart:[],conto:d.conto&&d.conto.d?{...d.conto,u:n}:null,del:[],vault:d.vault&&d.vault.salt?{...d.vault,u:n}:{u:n,off:true}};['mov','scad','app','doc','bol','cart'].forEach(k=>db[k].forEach(x=>x.u=n));
+  // si tengono solo le voci complete: una riga rovinata non deve bloccare l'app
+  const okD=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&iso(pd(s))===s,okI=x=>x&&typeof x==='object'&&typeof x.id==='string'&&/^[\w-]+$/.test(x.id),okN=v=>typeof v==='number'&&isFinite(v);
+  const vale={mov:x=>okD(x.d)&&okN(x.imp)&&(x.t==='U'||x.t==='E'),scad:x=>okD(x.d),app:x=>okD(x.d),doc:x=>!x.scad||okD(x.scad),bol:x=>okN(x.imp)&&(!x.scad||okD(x.scad)),cart:x=>typeof x.nome==='string'};
+  let scarti=0;for(const k in vale){const a=Array.isArray(d[k])?d[k]:[];d[k]=a.filter(x=>okI(x)&&vale[k](x));scarti+=a.length-d[k].length}
+  if(d.conto&&!(okD(d.conto.d)&&okN(d.conto.imp)))d.conto=null;
+  const conG=prof&&prof.mode==='google';
+  closeMenu();ask('Ripristinare il backup?',(conG?'I dati del file verranno uniti a quelli già salvati sul tuo Google Drive.':'I dati di questo dispositivo verranno sostituiti con quelli del file scelto.')+(scarti?(scarti===1?' Una voce del file è incompleta e verrà saltata.':' '+scarti+' voci del file sono incomplete e verranno saltate.'):''),'Ripristina',async()=>{const n=Date.now();db={mov:d.mov,scad:d.scad,app:Array.isArray(d.app)?d.app:[],doc:Array.isArray(d.doc)?d.doc:[],bol:Array.isArray(d.bol)?d.bol:[],cart:Array.isArray(d.cart)?d.cart:[],conto:d.conto&&d.conto.d?{...d.conto,c:quando(d.conto),u:n}:null,del:[],vault:d.vault&&d.vault.salt?{...d.vault,u:n}:{u:n,off:true}};db.mov.forEach(x=>{x.c=quando(x)});['mov','scad','app','doc','bol','cart'].forEach(k=>db[k].forEach(x=>x.u=n));
     vKey=null;docCache.clear();try{await vClear();for(const r of (Array.isArray(d.archivio)?d.archivio:[]))if(r&&r.id)await vPut({...r,u:n})}catch(e){}try{await bClear();for(const r of (Array.isArray(d.bollette)?d.bollette:[]))if(r&&r.id)await bPut({...r,u:n})}catch(e){}bolFolder=null;store();go('home');toast('Backup ripristinato')})}
   catch(_){toast('Questo file non è un backup valido')}$('impFile').value=''};r.readAsText(f)};
 $('mDel').onclick=()=>{closeMenu();const g=prof&&prof.mode==='google';
@@ -1004,16 +1019,20 @@ async function renderDoc(){
     bindDocTools();return}
   const list=db.doc.slice().sort((a,b)=>(a.chi||'').localeCompare(b.chi||'')||a.tipo.localeCompare(b.tipo));
   let banner=!pinOn()&&list.length?`<div class="card warnline">${ico('lock','#B87A12',18)}<p>I documenti non sono protetti da PIN. <button class="lnkin" id="dPin2">Imposta un PIN</button></p></div>`:'';
+  const pv=db.vault&&db.vault.prev,vecchi=pv?(await staleRecs()).filter(r=>r.kid===pv.kid&&list.some(d=>d.id===r.id)).length:0;
+  if(vecchi)banner=`<div class="card warnline">${ico('lock','#B87A12',18)}<p>${vecchi===1?'Un documento è ancora protetto':vecchi+' documenti sono ancora protetti'} dal PIN precedente. <button class="lnkin" id="dOldPin">Scrivi il vecchio PIN</button></p></div>`+banner;
   if(!list.length){el.innerHTML=`<div class="card"><p class="empty">Nessun documento. Tocca <b>+</b> per aggiungere carta d'identità, patente, passaporto o tessera sanitaria, con le foto fronte e retro.</p><p class="empty">${pinOn()?'Sono protetti dal tuo PIN.':'Ti consigliamo di proteggerli con un PIN.'}</p></div>`;bindDocTools();return}
   const groups={};list.forEach(d=>(groups[d.chi||'Senza intestatario']=groups[d.chi||'Senza intestatario']||[]).push(d));
   const rows=[];for(const [chi,l] of Object.entries(groups)){let h=`<p class="day">${esc(chi)}</p><div class="card" style="padding:4px 16px;margin-bottom:6px">`;
     for(const d of l){let c={num:'',files:[]};try{c=await getDoc(d.id)}catch(e){}const t=dtOf(d),g=d.scad?gg(d.scad):null;
       h+=`<button class="row docrow" data-doc="${esc(d.id)}"><div class="ic" style="background:${tint(DCOL)}">${ico(t[1],DCOL)}</div><div class="t">${esc(t[0])}<small>${c.num?esc(maskNum(c.num))+' · ':''}${d.scad?'scade il '+fd(d.scad):'senza scadenza'}${c.files.length?' · '+c.files.length+' '+(c.files.length===1?'allegato':'allegati'):''}</small></div>${g!==null?badge(g,'S'):''}</button>`}
     rows.push(h+'</div>')}
-  el.innerHTML=banner+rows.join('');bindDocTools();
+  el.innerHTML=banner+rows.join('');bindDocTools();if($('dOldPin'))$('dOldPin').onclick=oldPinSheet;
 }
 function bindDocTools(){const pinBtn=()=>pinSheet();if($('dPin'))$('dPin').onclick=pinBtn;if($('dPin2'))$('dPin2').onclick=pinBtn;if($('dLock'))$('dLock').onclick=()=>{lockNow();toast('Documenti bloccati')};
   if($('dForgot'))$('dForgot').onclick=forgotSheet}
+function oldPinSheet(){$('pinTitle').textContent='Vecchio PIN';$('pinBody').innerHTML='<p class="empty">Scrivi il PIN che usavi prima: serve una volta sola, per riaprire i documenti rimasti protetti.</p><form id="oldPinF" autocomplete="off"><input class="field pin" id="oldPin" type="password" inputmode="numeric" placeholder="PIN" aria-label="Vecchio PIN" maxlength="20"><button class="save" type="submit">Sblocca</button></form>';
+  $('oldPinF').onsubmit=async e=>{e.preventDefault();const p=$('oldPin').value;if(!p)return;let ok=false;try{ok=await convertStale(p)}catch(_){}if(!ok){$('oldPin').value='';toast('PIN non corretto');return}closeSh('P');render();toast('Documenti sbloccati')};openSh('P')}
 async function wipeDocs(){if(!db.doc)db.doc=[];const now=Date.now();db.del=[...(db.del||[]),...db.doc.map(d=>({id:d.id,u:now})),...db.scad.filter(s=>s.doc).map(s=>({id:s.id,u:now}))];
   db.scad=db.scad.filter(s=>!s.doc);db.doc=[];db.vault={u:now,off:true};vKey=null;docCache.clear();store();try{await vClear()}catch(e){}render()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-doc]');if(b)openDocDetail(b.dataset.doc)});
@@ -1080,7 +1099,7 @@ $('dFile').onchange=async e=>{const fs=[...e.target.files].slice(0,4-dForm.files
 $('bgD').onclick=()=>closeSh('D');$('bgD2').onclick=()=>closeSh('D2');
 $('dSave').onclick=async()=>{if(!db.doc)db.doc=[];const chi=$('dChi').value.trim(),nome=$('dNome').value.trim();if(dForm.tipo==='altro'&&!nome){toast('Scrivi che documento è, per esempio ISEE');$('dNome').focus();return}if(!chi){toast('Scrivi di chi è il documento');$('dChi').focus();return}
   if(locked()){toast('Sblocca prima i documenti');return}
-  if(db.demo){db={mov:[],scad:[],app:[],del:[],doc:[],bol:[],cart:[]};}
+  esciDemo();
   const id=dForm.id||uid(),now=Date.now(),scad=$('dScad').value,ant=+$('dAnt').value;
   const payload={num:$('dNum').value.trim(),note:$('dNote').value.trim(),files:dForm.files};let rec;
   try{rec=await sealRec(id,payload)}catch(e){toast('Sblocca prima i documenti');return}
@@ -1154,7 +1173,7 @@ async function docSync(){if(!db.doc)db.doc=[];
     fd.append('file',new Blob([JSON.stringify(lr)],{type:'application/json'}));
     try{await gf('https://www.googleapis.com/upload/drive/v3/files'+(r?'/'+r.fid:'')+'?uploadType=multipart',{method:r?'PATCH':'POST',body:fd})}catch(e){if(e==='auth'||e==='perm')throw e;docFail++}}
   if(docFail)toast(docFail===1?'Un documento non è stato salvato su Drive: è troppo pesante':docFail+' documenti non salvati su Drive: troppo pesanti');
-  if(vKey&&pinOn())await healVault();
+  if(vKey&&(!pinOn()||db.vault.kid===vKid))await healVault();
   return changed}
 
 // ===================== BOLLETTE =====================
@@ -1192,7 +1211,7 @@ function renderBol(){const el=$('bolList');if(!el)return;const all=db.bol||[];
 // nuova cartella / rinomina: piccolo modulo nel foglio di conferma
 function folderAsk(tit,val,done){ask(tit,'','Salva',()=>{const v=($('fName').value||'').trim().slice(0,40);if(!v){toast('Scrivi un nome');return}done(v)},false,null,'Annulla');
   $('cTxt').innerHTML='<input class="field" id="fName" maxlength="40" autocomplete="off" placeholder="es. Condominio">';$('fName').value=val||'';setTimeout(()=>$('fName').focus(),300)}
-function addFolder(nome){if(db.demo){db={mov:[],scad:[],app:[],del:[],doc:[],bol:[],cart:[]}}const ex=folders().find(f=>f.n.toLowerCase()===nome.toLowerCase());if(ex)return ex.k;const id='c'+uid();db.cart.push({id,u:Date.now(),nome});return id}
+function addFolder(nome){esciDemo();const ex=folders().find(f=>f.n.toLowerCase()===nome.toLowerCase());if(ex)return ex.k;const id='c'+uid();db.cart.push({id,u:Date.now(),nome});return id}
 function newFolder(){folderAsk('Nuova cartella','',v=>{bolFolder=addFolder(v);store();render()})}
 function renameFolder(id){const c=db.cart.find(x=>x.id===id);if(!c)return;folderAsk('Rinomina la cartella',c.nome,v=>{c.nome=v;c.u=Date.now();store();render()})}
 // ---- modulo bolletta
@@ -1219,7 +1238,7 @@ $('bSave').onclick=async()=>{if(!db.bol)db.bol=[];if(!db.cart)db.cart=[];
   if(withMov&&st==='p'&&!scad){toast('Scegli la data di scadenza');$('bScad').focus();return}
   if(withMov&&st==='ok'&&futuro($('bPay').value)){toast('La data di pagamento non può essere nel futuro: se deve ancora pagarla scegli "Da pagare"');$('bPay').focus();return}
   if(!$('bNewWrap').hidden){const nome=$('bNew').value.trim();if(!nome){toast('Scrivi il nome della nuova cartella');$('bNew').focus();return}}
-  if(db.demo){db={mov:[],scad:[],app:[],del:[],doc:[],bol:[],cart:[]}}
+  esciDemo();
   if(!$('bNewWrap').hidden)bForm.c=addFolder($('bNew').value.trim());
   const id=bForm.id||uid(),now=Date.now(),old=db.bol.find(x=>x.id===id),f=fOf(bForm.c),per=$('bPer').value.trim(),n=$('bNota').value.trim();
   // file
@@ -1229,7 +1248,7 @@ $('bSave').onclick=async()=>{if(!db.bol)db.bol=[];if(!db.cart)db.cart=[];
   let mv=old?old.mv:null;const mName=f.n+(per?' '+per:'');
   if(withMov){let m=mv?db.mov.find(x=>x.id===mv):null;const base={t:'U',imp,cat:'bollette',n:mName,sp:''};
     if(st==='p'){Object.assign(base,{st:'p',d:scad,ant:+$('bAnt').value})}else{Object.assign(base,{d:$('bPay').value||iso(new Date())});if(scad)base.sc=scad}
-    if(m){const keep={id:m.id};for(const k of Object.keys(m))delete m[k];Object.assign(m,base,keep,{u:now})}else{mv=uid();db.mov.push({...base,id:mv,u:now})}}
+    if(m){const keep={id:m.id,c:paid(m)&&st==='ok'?quando(m):now};for(const k of Object.keys(m))delete m[k];Object.assign(m,base,keep,{u:now})}else{mv=uid();db.mov.push({...base,id:mv,u:now,c:now})}}
   else if(mv){db.mov=db.mov.filter(x=>x.id!==mv);db.del=[...(db.del||[]),{id:mv,u:now}];mv=null}
   const rec={id,u:now,c:bForm.c,imp,per,n,scad,mv,f:bForm.files.length};
   db.bol=db.bol.filter(x=>x.id!==id).concat(rec);bolFolder=bForm.c;
@@ -1292,14 +1311,14 @@ function askDue(){if(dueAskOn||db.demo||view!=='home'||document.querySelector('.
 // ---- saldo del conto
 function contoSheet(){const c=db.conto,oggi=iso(new Date());
   $('mvBody').innerHTML=`<h4>Il saldo ad oggi è?</h4><p class="dvsub">Guarda il saldo nell'app della banca e scrivilo qui. Da lì in poi l'app aggiunge le entrate e toglie le uscite che segni come pagate, così sai sempre quanto hai davvero.</p>
-   <label for="cImp">Saldo del conto</label><input class="big" id="cImp" inputmode="decimal" placeholder="0,00 €" value="${c?String(c.imp).replace('.',','):''}">
-   <label for="cData">Alla data del</label><input class="field" type="date" id="cData" value="${c?c.d:oggi}" max="${oggi}">
+   <label for="cImp">Saldo del conto</label><input class="big" id="cImp" inputmode="decimal" placeholder="0,00 €" value="${c?esc(String(c.imp).replace('.',',')):''}">
+   <label for="cData">Alla data del</label><input class="field" type="date" id="cData" value="${c&&c.d?esc(c.d):oggi}" max="${oggi}">
    <p class="hint" style="margin-top:4px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 15px;margin-top:2px"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg><span>Contano i movimenti con data <b>successiva</b> a questa. Se il saldo è in rosso, scrivi il numero con il meno davanti, per esempio −120.</span></p>
    <button class="save" id="cSave">Aggiorna il saldo</button>${c?'<button class="lnk" id="cDel" style="width:100%;color:var(--red)">Togli il saldo del conto</button>':''}`;
   $('cSave').onclick=()=>{const raw=($('cImp').value||'').trim().replace(/^[−–]/,'-'),neg=raw.startsWith('-'),v=parseImp(raw.replace(/^-/,''));
     if(!raw||(!v&&!/^-?\s*0+([.,]0*)?\s*€?$/.test(raw))){toast('Scrivi il saldo, per esempio 2.350,00');return}
     const d=$('cData').value||oggi;if(d>oggi){toast('La data non può essere nel futuro');return}
-    if(db.demo){db={mov:[],scad:[],app:[],del:[],doc:[],bol:[],cart:[]}}
+    esciDemo();
     db.conto={u:Date.now(),imp:neg?-v:v,d};store();closeSh('M');render();toast('Saldo aggiornato')};
   if($('cDel'))$('cDel').onclick=()=>{db.conto={u:Date.now(),d:null,imp:0};store();closeSh('M');render();toast('Saldo del conto tolto')};
   openSh('M')}
@@ -1327,9 +1346,9 @@ function closeTop(){
   if(isOn('sheet2')){closeMenu();return true}
   if(isOn('sheet')){closeSheet();return true}
   return false}
-function navSync(){const g=!!(history.state&&history.state.cio);if(!atRoot()&&!g)history.pushState({cio:1},'');else if(atRoot()&&g){skipPop=true;history.back()}}
+function navSync(){if(skipPop)return;const g=!!(history.state&&history.state.cio);if(!atRoot()&&!g)history.pushState({cio:1},'');else if(atRoot()&&g){skipPop=true;history.back()}}
 document.addEventListener('click',()=>{setTimeout(navSync,60);setTimeout(navSync,450)},true);
-addEventListener('popstate',()=>{if(skipPop){skipPop=false;return}
+addEventListener('popstate',()=>{if(skipPop){skipPop=false;navSync();return}
   if(!closeTop()){if(view==='doc'&&docTab==='bol'&&bolFolder){bolFolder=null;render()}else if(view==='rep')go('mov');else if(view!=='home')go('home')}
   if(!atRoot())history.pushState({cio:1},'')});
 // ---- benvenuto: Google o ospite
