@@ -321,7 +321,7 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
       <div class="kpi tap" data-list="mU" role="button" tabindex="0"><small><span class="dot" style="background:var(--red)"></span>Uscite<span class="go" aria-hidden="true">›</span></small><strong id="kU"></strong></div>
       <p class="msal" id="kSal" hidden><span>Saldo del mese</span><b class="pv" id="kS"></b></p>
     </div>
-    <div class="card t-scad"><h3><span>Da pagare o incassare<small class="h3s">nei prossimi 30 giorni</small></span> <a data-go="scad">Scadenze</a></h3><div id="dueBody"></div><div id="alerts"></div></div>
+    <div class="card t-scad"><h3><span>Uscite/scadenze o entrate<small class="h3s">nei prossimi 30 giorni</small></span> <a data-go="scad">Scadenze</a></h3><div id="dueBody"></div><div id="alerts"></div></div>
     <div class="card"><h3>Dove vanno i soldi</h3><div class="donut" id="donut"></div></div>
     <div class="card"><h3>Ultimi 6 mesi <span style="font:500 12px Barlow,system-ui,sans-serif;color:var(--muted)"><span class="dot" style="background:var(--green)"></span> entrate &nbsp;<span class="dot" style="background:var(--red)"></span> uscite</span></h3><div class="bars" id="bars"></div><button class="replink" data-go="rep">Resoconto per periodo <span aria-hidden="true">›</span></button></div>
   </section>
@@ -640,7 +640,7 @@ function render(){renderLista();
   // da pagare / da incassare
   {const pl=db.mov.filter(x=>!paid(x)).map(x=>({...x,g:gg(x.d)})).sort((a,b)=>a.g-b.g);
    const near=pl.filter(x=>x.g<=30),tu=near.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0),te=near.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0);
-   $('dueBody').innerHTML=`<div class="duekpi"><button class="kpi sm" data-due="U" aria-pressed="${dueT==='U'}"><small><span class="dot" style="background:var(--red)"></span>Da pagare</small><strong class="dk">${eur(tu)}</strong></button><button class="kpi sm" data-due="E" aria-pressed="${dueT==='E'}"><small><span class="dot" style="background:var(--green)"></span>Da incassare</small><strong class="dk">${eur(te)}</strong></button></div>`;
+   $('dueBody').innerHTML=`<div class="duekpi"><button class="kpi sm" data-due="U" aria-pressed="${dueT==='U'}"><small><span class="dot" style="background:var(--red)"></span>Uscite/scadenze</small><strong class="dk">${eur(tu)}</strong></button><button class="kpi sm" data-due="E" aria-pressed="${dueT==='E'}"><small><span class="dot" style="background:var(--green)"></span>Entrate</small><strong class="dk">${eur(te)}</strong></button></div>`;
    $('dueBody').querySelectorAll('[data-due]').forEach(b=>b.onclick=()=>{dueT=b.dataset.due;render();$('dueBody').querySelector(`[data-due=${dueT}]`).focus({preventScroll:true})})}
   $('kE').textContent=eur(E);$('kU').textContent=eur(U);$('kTit').textContent=MESI[mo][0].toUpperCase()+MESI[mo].slice(1)+': entrate e uscite';$('kSal').hidden=!(db.conto&&db.conto.d);$('kS').textContent=(E-U<0?'−':'+')+eur(Math.abs(E-U));
   // torta
