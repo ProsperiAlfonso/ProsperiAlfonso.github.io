@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="max-image-preview:large">
-<title>VirusTotal: come controllare un file o un link sospetto prima di aprirlo · Alfonso Prosperi</title>
-<meta name="description" content="VirusTotal analizza file e link con decine di antivirus insieme: come si usa, come leggere il risultato e cosa non caricare mai.">
-<meta property="og:title" content="VirusTotal: come controllare un file o un link sospetto prima di aprirlo">
-<meta property="og:description" content="VirusTotal analizza file e link con decine di antivirus insieme: come si usa, come leggere il risultato e cosa non caricare mai, perché i file diventano visibili ad altri.">
+<title>VirusTotal: cos&#x27;è, come si usa e come leggere i risultati</title>
+<meta name="description" content="Come controllare con VirusTotal un file o un link sospetto, cosa vuol dire se qualche antivirus lo segnala e quali file non caricare mai.">
+<meta property="og:title" content="VirusTotal: cos&#x27;è, come si usa e come leggere i risultati">
+<meta property="og:description" content="Come controllare con VirusTotal un file o un link sospetto, cosa vuol dire se qualche antivirus lo segnala e quali file non caricare mai.">
 <meta property="og:type" content="article">
 <meta property="og:locale" content="it_IT">
 <meta property="og:url" content="https://prosperialfonso.com/blog/virustotal/">
@@ -15,8 +15,8 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="VirusTotal: come controllare un file o un link sospetto prima di aprirlo">
-<meta name="twitter:description" content="VirusTotal analizza file e link con decine di antivirus insieme: come si usa, come leggere il risultato e cosa non caricare mai, perché i file diventano visibili ad altri.">
+<meta name="twitter:title" content="VirusTotal: cos&#x27;è, come si usa e come leggere i risultati">
+<meta name="twitter:description" content="Come controllare con VirusTotal un file o un link sospetto, cosa vuol dire se qualche antivirus lo segnala e quali file non caricare mai.">
 <meta name="twitter:image" content="https://prosperialfonso.com/assets/blog/virustotal/og-image.jpg">
 <link rel="canonical" href="https://prosperialfonso.com/blog/virustotal/">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -26,7 +26,7 @@
 <link rel="preload" href="/assets/fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/barlow-condensed-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../style.css?v=20261118b">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "VirusTotal: controllare file e link sospetti", "description": "VirusTotal analizza file e link con decine di antivirus insieme: come si usa, come leggere il risultato e cosa non caricare mai.", "image": "https://prosperialfonso.com/assets/blog/virustotal/og-image.jpg", "datePublished": "2023-06-14", "dateModified": "2026-11-01", "inLanguage": "it-IT", "url": "https://prosperialfonso.com/blog/virustotal/", "mainEntityOfPage": "https://prosperialfonso.com/blog/virustotal/", "author": {"@type": "Person", "@id": "https://prosperialfonso.com/#alfonso", "name": "Alfonso Prosperi", "url": "https://prosperialfonso.com/"}, "publisher": {"@type": "Person", "@id": "https://prosperialfonso.com/#alfonso", "name": "Alfonso Prosperi"}, "isPartOf": {"@type": "Blog", "@id": "https://prosperialfonso.com/blog/#blog", "name": "Appunti · Alfonso Prosperi", "url": "https://prosperialfonso.com/blog/"}, "articleSection": "Consigli"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "VirusTotal: cos'è, come si usa e come leggere i risultati", "description": "Come controllare con VirusTotal un file o un link sospetto, cosa vuol dire se qualche antivirus lo segnala e quali file non caricare mai.", "image": "https://prosperialfonso.com/assets/blog/virustotal/og-image.jpg", "datePublished": "2023-06-14", "dateModified": "2026-12-28", "inLanguage": "it-IT", "url": "https://prosperialfonso.com/blog/virustotal/", "mainEntityOfPage": "https://prosperialfonso.com/blog/virustotal/", "author": {"@type": "Person", "@id": "https://prosperialfonso.com/#alfonso", "name": "Alfonso Prosperi", "url": "https://prosperialfonso.com/"}, "publisher": {"@type": "Person", "@id": "https://prosperialfonso.com/#alfonso", "name": "Alfonso Prosperi"}, "isPartOf": {"@type": "Blog", "@id": "https://prosperialfonso.com/blog/#blog", "name": "Appunti · Alfonso Prosperi", "url": "https://prosperialfonso.com/blog/"}, "articleSection": "Consigli"}</script>
 </head>
 <body>
 
@@ -52,27 +52,45 @@
   <a class="back-link" href="../">&larr; Tutti gli appunti</a>
   <article class="article">
     <header class="article-head">
-      <p class="label"><a class="cat-link" href="../?cat=consigli">Consigli</a> &middot; 14 giugno 2023 &middot; aggiornato a novembre 2026</p>
-      <h1>VirusTotal: controllare file e link sospetti</h1>
+      <p class="label"><a class="cat-link" href="../?cat=consigli">Consigli</a> &middot; 14 giugno 2023 &middot; aggiornato a dicembre 2026</p>
+      <h1>VirusTotal: cos'è, come si usa e come leggere i risultati</h1>
     </header>
     <div class="article-body">
       <figure class="art-figure"><img src="../../assets/blog/virustotal/og-image.jpg" alt="Un documento sotto una lente, controllato da tanti piccoli scudi" width="1200" height="630"></figure>
 
 <p>Una mail con un allegato che non aspettavi, un link arrivato su WhatsApp da un numero sconosciuto, un programma scaricato da un sito che non conosci. Prima di aprirli, c'è un modo semplice per farli controllare: VirusTotal.</p>
 
-<h3>Cos'è</h3>
+<p><strong>In breve:</strong> apri <a href="https://www.virustotal.com/" target="_blank" rel="noopener">virustotal.com</a>, carica il file o incolla il link e guarda quanti antivirus lo segnalano. È gratuito e non serve installare niente. Non caricare mai documenti con dati tuoi, perché altri possono vederli.</p>
 
-<p>VirusTotal è un servizio online gratuito, di proprietà di Google, che analizza file e indirizzi web con <strong>decine di antivirus e strumenti di sicurezza contemporaneamente</strong>. Invece di affidarti al parere di un solo antivirus, vedi in un colpo solo cosa ne pensano tutti gli altri.</p>
+<h3>Cos'è VirusTotal</h3>
 
-<h3>Come si usa</h3>
+<p>VirusTotal è un servizio online gratuito, di proprietà di Google, che analizza file e indirizzi web con <strong>oltre 70 antivirus e strumenti di sicurezza insieme</strong>. Invece di affidarti al parere di un solo antivirus, vedi in un colpo solo cosa ne pensano tutti gli altri.</p>
+
+<h3>Come si usa, passo per passo</h3>
 
 <ol>
-<li>Apri <a href="https://www.virustotal.com/" target="_blank" rel="noopener">virustotal.com</a> dal computer o dal telefono.</li>
+<li>Apri virustotal.com dal computer o dal telefono. Scrivi tu l'indirizzo: non serve registrarsi né scaricare programmi.</li>
 <li>Scegli <strong>File</strong> per caricare un allegato, oppure <strong>URL</strong> per incollare un link.</li>
-<li>Aspetta qualche secondo: compare il risultato dell'analisi.</li>
+<li>Aspetta che finisca l'analisi. In alto compare un numero, per esempio 0/70: il primo è quanti motori hanno segnalato un problema, il secondo quanti hanno controllato.</li>
 </ol>
 
+<p><strong>Per controllare un file:</strong></p>
+
+<figure class="art-figure"><img src="../../assets/blog/virustotal/passo-file.jpg" alt="La pagina di VirusTotal con la scheda File e il pulsante Choose file numerati" width="1440" height="824" loading="lazy"></figure>
+
+<p>1. Apri la scheda <strong>File</strong>. 2. Premi <strong>Choose file</strong> e scegli l'allegato, senza aprirlo.</p>
+
+<p><strong>Per controllare un link:</strong></p>
+
+<figure class="art-figure"><img src="../../assets/blog/virustotal/passo-url.jpg" alt="La pagina di VirusTotal con la scheda URL, la casella del link e il pulsante Search numerati" width="1440" height="824" loading="lazy"></figure>
+
+<p>1. Apri la scheda <strong>URL</strong>. 2. Incolla il link nella casella. 3. Premi <strong>Search</strong>.</p>
+
+<p>Per copiare un link senza aprirlo, sul telefono tienilo premuto e scegli <strong>Copia</strong>. Al computer usa il tasto destro.</p>
+
 <h3>Come leggere il risultato</h3>
+
+<p>Il sito è in inglese. <strong>Undetected</strong> vuol dire che quel motore non ha trovato niente, <strong>Malicious</strong> che lo considera pericoloso, <strong>Suspicious</strong> che lo ritiene sospetto.</p>
 
 <ul>
 <li><strong>Nessun motore lo segnala:</strong> buon segno, anche se non è una garanzia assoluta. Un file nuovissimo potrebbe non essere ancora conosciuto.</li>
@@ -80,11 +98,17 @@
 <li><strong>Molti motori lo segnalano:</strong> è quasi certamente pericoloso. Cancellalo e non cliccare il link.</li>
 </ul>
 
-<p>VirusTotal non pulisce il computer: ti dice solo se un file o un link sono sospetti. Se pensi di aver già aperto qualcosa di pericoloso, fai una scansione completa con l'antivirus e cambia le password importanti da un altro dispositivo.</p>
+<p>VirusTotal non pulisce il computer: ti dice solo se un file o un link sono sospetti. Se pensi di aver già aperto qualcosa di pericoloso, fai una scansione completa con <a href="../avast-free-antivirus/">l'antivirus</a> e cambia le password importanti da un altro dispositivo.</p>
 
-<h3>Attenzione alla privacy</h3>
+<h3>Se il file è tuo o lo conosci e viene segnalato</h3>
 
-<p>Questo è il punto che pochi conoscono: <strong>i file caricati su VirusTotal possono essere visti dai ricercatori e dalle aziende di sicurezza</strong> che collaborano con il servizio. Quindi non caricare mai documenti personali o di lavoro, come buste paga, contratti, fatture, foto di documenti. Per un allegato di cui non sei sicuro, va benissimo; per un file con dati tuoi, no.</p>
+<p>VirusTotal riporta il giudizio dei vari antivirus e non può cambiarlo. Prova prima a rifare l'analisi con il pulsante <strong>Reanalyze</strong>: se l'antivirus ha già corretto l'errore, la segnalazione sparisce. Altrimenti va contattato il produttore di quell'antivirus. Nel dubbio, non aprire il file.</p>
+
+<h3>Cosa non caricare mai su VirusTotal</h3>
+
+<p>Questo è il punto che pochi conoscono: <strong>i file caricati possono essere condivisi con le aziende di antivirus e con i clienti a pagamento di VirusTotal</strong>. Lo dice la documentazione ufficiale, e la pagina stessa chiede di non inviare informazioni personali. Quindi non caricare mai documenti personali o di lavoro, come buste paga, contratti, fatture, foto di documenti. Per un allegato di cui non sei sicuro, va benissimo; per un file con dati tuoi, no.</p>
+
+<p>Vale anche per i link: non incollare quelli personali, come il link per reimpostare una password o per aprire un documento condiviso. Se hai già caricato per errore un file riservato, VirusTotal ha un <a href="https://docs.virustotal.com/docs/accidental-upload" target="_blank" rel="noopener">modulo apposta per segnalarlo</a>. Fallo subito.</p>
 
 <h3>In pratica</h3>
 
@@ -96,10 +120,14 @@
 
 <p>Per altre abitudini utili contro le truffe, puoi leggere anche <a href="../android-protezioni-anti-truffa-google/">le protezioni anti-truffa di Android</a> e <a href="../attacchi-informatici-cosa-fare-a-casa/">cosa fare a casa contro gli attacchi informatici</a>.</p>
 
+<p>Informazioni controllate il 28 dicembre 2026. Il sito può cambiare aspetto o nome ai pulsanti.</p>
+
 <h3>Fonti</h3>
 
 <ul>
 <li><a href="https://www.virustotal.com/" target="_blank" rel="noopener">VirusTotal, sito ufficiale</a></li>
+<li><a href="https://docs.virustotal.com/docs" target="_blank" rel="noopener">VirusTotal, documentazione: come funziona e chi vede i file</a></li>
+<li><a href="https://docs.virustotal.com/docs/false-positive" target="_blank" rel="noopener">VirusTotal, documentazione: falsi allarmi</a></li>
 <li><a href="https://docs.virustotal.com/docs/accidental-upload" target="_blank" rel="noopener">VirusTotal, documentazione: file caricati per errore con dati riservati</a></li>
 <li><a href="https://docs.virustotal.com/docs/private-scanning" target="_blank" rel="noopener">VirusTotal, documentazione: scansione privata</a></li>
 </ul>
