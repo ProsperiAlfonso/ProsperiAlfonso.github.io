@@ -147,6 +147,7 @@ body.inrep .month{visibility:hidden}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.duo h3{grid-column:1/-1;margin:0}.msal{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:8px;font-size:14px;color:var(--muted)}.msal b{font-family:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;font-size:20px;font-weight:600;color:var(--navy)}
 .kpi{border-radius:12px;padding:12px;background:var(--bg)}
 .kpi small{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.tap{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}.tap:active{opacity:.7}.tap:focus-visible{outline:2px solid var(--cyan)}.go{margin-left:auto;font-size:18px;line-height:12px}.prevline.hbox.tap{cursor:pointer}
 .kpi strong{display:block;font-family:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;font-size:26px;font-weight:600;margin-top:2px}
 .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
 h3{font-family:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;font-weight:600;font-size:21px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline}
@@ -314,8 +315,8 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
     <div class="card demo" id="demoCard" hidden><p><b>Questi sono dati di esempio</b>Guardati intorno, poi parti con i tuoi conti.</p><button class="btn2" id="startBtn">Inizia da zero</button></div>
     <div class="card duo">
       <h3 id="kTit">Entrate e uscite</h3>
-      <div class="kpi"><small><span class="dot" style="background:var(--green)"></span>Entrate</small><strong id="kE"></strong></div>
-      <div class="kpi"><small><span class="dot" style="background:var(--red)"></span>Uscite</small><strong id="kU"></strong></div>
+      <div class="kpi tap" data-list="mE" role="button" tabindex="0"><small><span class="dot" style="background:var(--green)"></span>Entrate<span class="go" aria-hidden="true">›</span></small><strong id="kE"></strong></div>
+      <div class="kpi tap" data-list="mU" role="button" tabindex="0"><small><span class="dot" style="background:var(--red)"></span>Uscite<span class="go" aria-hidden="true">›</span></small><strong id="kU"></strong></div>
       <p class="msal" id="kSal" hidden><span>Saldo del mese</span><b class="pv" id="kS"></b></p>
     </div>
     <div class="card t-scad" id="dueCard" hidden><h3>Da pagare e da incassare <a data-go="scad">Scadenze</a></h3><div id="dueBody"></div></div>
@@ -359,6 +360,8 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
   <button data-go="doc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.5 1.7-2 3-2s2.4.5 3 2M14 10h4M14 13h3"/></svg>Documenti</button>
 </nav>
 
+<div class="sheet-bg" id="bgL"></div>
+<div class="sheet" id="sheetL"><div id="lsBody"></div></div>
 <div class="sheet-bg" id="bg"></div>
 <div class="sheet" id="sheet">
   <h4 id="shTitle">Nuovo movimento</h4>
@@ -591,7 +594,21 @@ function appRow(a,withDate){
   const meta=[a.ora?`<span>${ico('clock','#5F7089',13)}${esc(a.ora)}</span>`:'',a.luogo?`<span>${ico('pin','#5F7089',13)}${esc(a.luogo)}</span>`:'',withDate?`<span>${fd(a.d)}</span>`:''].join('');
   return `<div class="row" data-ap="${esc(a.id)}"><div class="ic" style="background:${tint(ACOL)}">${ico('event',ACOL)}</div><div class="t">${esc(a.tit)}<div class="meta">${meta}</div>${a.nota?`<small>${esc(a.nota)}</small>`:''}</div><button class="cal" data-ics="${esc(a.id)}">Calendario</button></div>`;
 }
-function render(){
+const movRow=(x,mask)=>{const c=x.t==='E'?ce(x.cat):cu(x.cat),pl=!paid(x),bf=bolTipo(x),ic=bf?[bf.i,bf.c]:[c[1],c[2]];return `<div class="row" data-mv="${esc(x.id)}"><div class="ic" style="background:${tint(ic[1])}">${ico(ic[0],ic[1])}</div><div class="t">${esc(mvName(x))}${pl?`<span class="tag" style="background:#FDECEC;color:#D9534F">${x.t==='E'?'da incassare':'da pagare'}</span>`:''}<small>${c[0]}${spSub(x)}${pl?' · scade il '+fd(x.d):''}</small></div><div class="amt ${x.t==='E'?'e':''} ${pl?'pl':''}">${x.t==='E'?'+':'−'} ${(mask?'•••• €':eur(x.imp))}</div></div>`};
+// elenco delle voci dietro a Entrate e Uscite della home: m = mese scelto, g = ultimi 30 giorni; E entrate, U uscite
+let lista=null;
+function renderLista(){if(!lista)return;const t=lista[1],mese=lista[0]==='m',y=cur.getFullYear(),mo=cur.getMonth(),da=iso(new Date(Date.now()-30*864e5)),oggi=iso(new Date());
+  const l=db.mov.filter(x=>paid(x)&&x.t===t&&(mese?inMonth(x,y,mo):x.d>da&&x.d<=oggi)).sort((a,b)=>b.d.localeCompare(a.d)),tot=l.reduce((a,x)=>a+x.imp,0),g={};
+  l.forEach(x=>(g[x.d]=g[x.d]||[]).push(x));const nome=t==='E'?'Entrate':'Uscite',per=mese?MESI[mo]+' '+y:'ultimi 30 giorni';
+  $('lsBody').innerHTML=`<h4>${nome}: ${per}</h4><p class="dvsub">${l.length} ${l.length===1?'movimento':'movimenti'}${l.length?' · tocca una voce per aprirla':''}</p><p class="mvbig ${t==='E'?'e':''}">${hideAmt?'•••• €':(l.length?(t==='E'?'+':'−')+' ':'')+eur(tot)}</p>`
+    +(Object.entries(g).map(([d,v])=>`<p class="day">${pd(d).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}</p>`+v.map(x=>movRow(x,hideAmt)).join('')).join('')||`<p class="empty">${t==='E'?'Nessuna entrata':'Nessuna uscita'} in questo periodo.</p>`)
+    +'<button class="lnk" id="lsX" style="width:100%">Chiudi</button>';$('lsX').onclick=chiudiLista}
+function apriLista(k){lista=k;renderLista();$('sheetL').scrollTop=0;openSh('L')}
+function chiudiLista(){lista=null;closeSh('L')}
+$('bgL').onclick=chiudiLista;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-list]');if(b)apriLista(b.dataset.list)});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const b=e.target.closest&&e.target.closest('[data-list]');if(b){e.preventDefault();apriLista(b.dataset.list)}});
+function render(){renderLista();
   const y=cur.getFullYear(),mo=cur.getMonth();
   $('mlabel').textContent=MESI[mo]+' '+y;
   const msAll=db.mov.filter(x=>inMonth(x,y,mo)),ms=msAll.filter(paid);
@@ -606,14 +623,15 @@ function render(){
   {const c=db.conto,has=!!(c&&c.d),home=view==='home',big=home&&has,t=new Date(),isCur=y===t.getFullYear()&&mo===t.getMonth(),m0=iso(new Date(y,mo,1));
    const sg=v=>(v<0?'−':'+')+eur(Math.abs(v));
    const pl=db.mov.filter(x=>!paid(x)&&(inMonth(x,y,mo)||(isCur&&x.d<m0))),plE=pl.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0),plU=pl.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0);
+   [['saldoConto','gE'],['saldo30','gU']].forEach(([k,v])=>{const e=$(k);e.classList.toggle('tap',big);if(big){e.dataset.list=v;e.setAttribute('role','button');e.tabIndex=0}else{delete e.dataset.list;e.removeAttribute('role');e.removeAttribute('tabindex')}});
    if(big){const v=contoNow();$('saldoLbl').innerHTML='Sul conto oggi <button class="cupd" id="cUpd">aggiorna</button>';$('saldo').textContent=(v<0?'−':'')+eur(Math.abs(v));
      $('saldoConto').hidden=false;$('saldoConto').classList.add('hbox');
      // in arrivo: le voci da pagare/incassare ancora aperte (tutte, non solo del mese), così si vede dove arriverà il conto
      const op=db.mov.filter(x=>!paid(x)&&gg(x.d)<=30),oE=op.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0),oU=op.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0);
      $('saldoPrev').hidden=!op.length;$('saldoPrev').classList.add('hbox');if(op.length)$('saldoPrev').innerHTML=`<small>Saldo a 30 gg</small><b class="pv">${(v+oE-oU<0?'−':'')+eur(Math.abs(v+oE-oU))}</b>`;
      const d30=iso(new Date(Date.now()-30*864e5)),oggi=iso(new Date()),s30=db.mov.filter(m=>paid(m)&&m.t==='U'&&m.d>d30&&m.d<=oggi).reduce((a,m)=>a+m.imp,0);
-     const e30=db.mov.filter(m=>paid(m)&&m.t==='E'&&m.d>d30&&m.d<=oggi).reduce((a,m)=>a+m.imp,0);$('saldoConto').innerHTML=`<small>Entrate 30 gg</small><b class="pv">+${eur(e30)}</b>`;
-     $('saldo30').hidden=false;$('saldo30').innerHTML=`<small>Spese 30 gg</small><b class="pv">−${eur(s30)}</b>`;
+     const e30=db.mov.filter(m=>paid(m)&&m.t==='E'&&m.d>d30&&m.d<=oggi).reduce((a,m)=>a+m.imp,0);$('saldoConto').innerHTML=`<small>Entrate 30 gg ›</small><b class="pv">+${eur(e30)}</b>`;
+     $('saldo30').hidden=false;$('saldo30').innerHTML=`<small>Spese 30 gg ›</small><b class="pv">−${eur(s30)}</b>`;
      $('cUpd').onclick=e=>{e.stopPropagation();contoSheet()};$('saldoConto').onclick=null}
    else{$('saldo30').hidden=true;$('saldoConto').classList.remove('hbox');$('saldoPrev').classList.remove('hbox');$('saldoConto').hidden=!home||has;if(home&&!has){$('saldoConto').innerHTML='<u>+ Inserisci il saldo del conto</u>';$('saldoConto').onclick=contoSheet}
      const pv=E-U+plE-plU,show=pl.length&&(home||view==='mov');$('saldoPrev').hidden=!show;
@@ -651,8 +669,7 @@ function render(){
   $('scadlist').innerHTML=[...sc.map(s=>({...s,k:'S'})),...pm.map(m=>({...m,k:'M'}))].sort((a,b)=>a.g-b.g).map(s=>s.k==='M'?dueRow(s,true):`<div class="alert" data-sc="${esc(s.id)}">${badge(s.g,'S')}<p>${esc(s.tit)}<small>${fd(s.d)}${+s.ant?' · avviso '+s.ant+' gg prima':''}</small></p><button class="cal" data-ics="${esc(s.id)}">Calendario</button></div>`).join('')||'<p class="empty">Aggiungi la prima scadenza con il tasto +.</p>';
   // movimenti
   const groups={};msAll.slice().sort((a,b)=>b.d.localeCompare(a.d)).forEach(x=>(groups[x.d]=groups[x.d]||[]).push(x));
-  const movRow=x=>{const c=x.t==='E'?ce(x.cat):cu(x.cat),pl=!paid(x),bf=bolTipo(x),ic=bf?[bf.i,bf.c]:[c[1],c[2]];return `<div class="row" data-mv="${esc(x.id)}"><div class="ic" style="background:${tint(ic[1])}">${ico(ic[0],ic[1])}</div><div class="t">${esc(mvName(x))}${pl?`<span class="tag" style="background:#FDECEC;color:#D9534F">${x.t==='E'?'da incassare':'da pagare'}</span>`:''}<small>${c[0]}${spSub(x)}${pl?' · scade il '+fd(x.d):''}</small></div><div class="amt ${x.t==='E'?'e':''} ${pl?'pl':''}">${x.t==='E'?'+':'−'} ${eur(x.imp)}</div></div>`};
-  $('movlist').innerHTML=Object.entries(groups).map(([d,l])=>`<p class="day">${pd(d).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}</p><div class="card" style="margin-bottom:6px;padding:4px 16px">`+l.map(movRow).join('')+'</div>').join('')||'<div class="card"><p class="empty">Nessun movimento in questo mese.</p></div>';
+  $('movlist').innerHTML=Object.entries(groups).map(([d,l])=>`<p class="day">${pd(d).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}</p><div class="card" style="margin-bottom:6px;padding:4px 16px">`+l.map(x=>movRow(x)).join('')+'</div>').join('')||'<div class="card"><p class="empty">Nessun movimento in questo mese.</p></div>';
   // agenda: griglia
   const first=new Date(y,mo,1),lead=(first.getDay()+6)%7,nd=new Date(y,mo+1,0).getDate(),tIso=iso(new Date());
   let g='';for(let i=0;i<lead;i++)g+='<div class="dc blank"></div>';
@@ -667,7 +684,7 @@ function render(){
   let body='';
   body+=it.sc.map(s=>`<div class="row" data-sc="${esc(s.id)}"><div class="ic" style="background:${tint(SCOL)}">${ico(cs(s.cat)[1],SCOL)}</div><div class="t">${esc(s.tit)}<small>Scadenza · ${cs(s.cat)[0]}</small></div><button class="cal" data-ics="${esc(s.id)}">Calendario</button></div>`).join('');
   const out=it.mv.filter(m=>m.t==='U'&&paid(m));
-  body+=it.mv.map(movRow).join('');
+  body+=it.mv.map(x=>movRow(x)).join('');
   if(out.length>1)body+=`<div class="row"><div class="t"><small>Totale spese del giorno</small></div><div class="amt">− ${eur(out.reduce((a,b)=>a+b.imp,0))}</div></div>`;
   $('dayCard').innerHTML=`<h3><span>${dl} <span style="font:500 13px Barlow,system-ui,sans-serif;color:var(--muted)">${when}</span></span><button class="addday" id="addDay">${ico('plus','currentColor',14)}Scadenza</button></h3>`+(body||'<p class="empty">Niente in questo giorno.</p>');
 }
@@ -675,7 +692,7 @@ function render(){
 $('scadSeg').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.k===scadTab)return;scadTab=b.dataset.k;render()};
 let view='home';
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
-function go(v){view=v;document.body.classList.remove('sec-home','sec-mov','sec-scad','sec-rep','sec-doc');document.body.classList.add('sec-'+v);['home','mov','scad','rep','doc'].forEach(k=>$('v-'+k).hidden=k!==v);document.body.classList.toggle('inrep',v==='rep'||v==='doc');$('fab').hidden=false;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.go===v));render();scrollTo(0,0)}
+function go(v){if(lista)chiudiLista();view=v;document.body.classList.remove('sec-home','sec-mov','sec-scad','sec-rep','sec-doc');document.body.classList.add('sec-'+v);['home','mov','scad','rep','doc'].forEach(k=>$('v-'+k).hidden=k!==v);document.body.classList.toggle('inrep',v==='rep'||v==='doc');$('fab').hidden=false;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.go===v));render();scrollTo(0,0)}
 function shiftMonth(n){cur.setMonth(cur.getMonth()+n);const t=new Date();sel=(cur.getFullYear()===t.getFullYear()&&cur.getMonth()===t.getMonth())?iso(t):iso(cur);render()}
 $('prev').onclick=()=>shiftMonth(-1);$('next').onclick=()=>shiftMonth(1);
 $('grid').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;sel=b.dataset.day;render()});
@@ -732,15 +749,19 @@ function setTipo(t){tipo=t;document.querySelectorAll('#seg button').forEach(b=>b
   if(t==='U'||t==='E'){const b=$('fStato').querySelectorAll('button');b[0].textContent=t==='E'?'Incassata':'Pagata';b[1].textContent=t==='E'?'Da incassare':'Da pagare';setStato(stato);checkFut()}if(t==='S')chips($('sCat'),CS,scat,k=>scat=k)}
 $('seg').onclick=e=>{const b=e.target.closest('button');if(b)setTipo(b.dataset.t)};
 // toccando Bollette compare la scelta del tipo; un secondo tocco la toglie
-function bolChips(){const on=tipo==='U'&&cat==='bollette';$('fBolWrap').hidden=!on;if(!on)return;const set={};folders().forEach(f=>set[f.k]=[f.n,f.i,f.c]);chips($('fBol'),set,bt,k=>{bt=bt===k?'':k;bolChips()})}
-function specToggle(){bolChips();const on=(tipo==='U'||tipo==='E')&&(cat==='altro'||cat==='altroE');$('fSpecWrap').hidden=!on;if(on){const used=[...new Set(db.mov.filter(m=>m.t===tipo&&m.sp&&m.cat!=='bollette').map(m=>m.sp))].slice(-30);$('specList').innerHTML=used.map(v=>`<option value="${esc(v)}">`).join('');setTimeout(()=>$('fSpec').focus(),50)}}
+function bolChips(){const on=tipo==='U'&&cat==='bollette';$('fBolWrap').hidden=!on;if(!on)return;const set={};folders().forEach(f=>set[f.k]=[f.n,f.i,f.c]);
+  // "Altro": si scrive quale. Non per le uscite nate da una bolletta in Documenti, che stanno già in una cartella
+  if(!editId||!db.bol.some(b=>b.mv===editId))set.altro=['Altro','dots','#A9B6C7'];
+  chips($('fBol'),set,bt,k=>{bt=bt===k?'':k;specToggle()})}
+const bolAltro=()=>tipo==='U'&&cat==='bollette'&&bt==='altro';
+function specToggle(){bolChips();const on=(tipo==='U'||tipo==='E')&&(cat==='altro'||cat==='altroE'||bolAltro());$('fSpecWrap').hidden=!on;if(on){const ba=bolAltro();$('fSpec').placeholder=ba?'es. Pellet, canone, spurgo':'es. Ricambi bici';const used=[...new Set(db.mov.filter(m=>m.t===tipo&&m.sp&&(ba?m.bt==='altro':m.cat!=='bollette')).map(m=>m.sp))].slice(-30);$('specList').innerHTML=used.map(v=>`<option value="${esc(v)}">`).join('');setTimeout(()=>$('fSpec').focus(),50)}}
 function openSheet(t){$('snack').classList.remove('on');editId=null;setRip('f',0);$('fAuto').checked=false;setRip('s',0);$('sAnt').value='0';$('seg').hidden=false;stato='ok';$('fAnt').value='0';$('fSpec').value='';const calOn=view==='scad'&&scadTab==='cal',d=calOn?sel:iso(new Date());$('fData').value=d;$('fImp').value='';$('fNota').value='';$('sTit').value='';$('sData').value=calOn?sel:'';
   $('aTit').value='';$('aData').value=d;$('aOra').value='';$('aLuogo').value='';$('aNota').value='';
   setTipo(t||(view==='scad'?'S':'U'));optSet('f',false);optSet('s',false);$('bg').style.display='block';requestAnimationFrame(()=>$('sheet').classList.add('on'))}
 // modifica: riapre il modulo con i dati dell'elemento
 function editItem(k,id){
   if(k==='mv'){const m=db.mov.find(x=>x.id===id);if(!m)return;openSheet(m.t);editId=id;stato=paid(m)?'ok':'p';setTipo(m.t);cat=m.cat;{const bl=db.bol.find(b=>b.mv===id);bt=m.bt||(bl&&bl.c)||''}chips($('fCat'),m.t==='E'?CE:CU,cat,k=>{cat=k;specToggle()});specToggle();
-    $('fImp').value=String(m.imp).replace('.',',');$('fData').value=m.d;$('fNota').value=m.n||'';$('fSpec').value=m.sp||'';$('fAnt').value=String(m.ant!=null?m.ant:3);setRip('f',m.rip);$('fAuto').checked=!!m.auto;setStato(stato);checkFut();autoUI();optSet('f',false);boxSet('fRipBox',!!m.rip);$('shTitle').textContent='Modifica movimento'}
+    $('fImp').value=String(m.imp).replace('.',',');$('fData').value=m.d;$('fNota').value=m.n||'';$('fSpec').value=m.cat==='bollette'&&bt!=='altro'?'':m.sp||'';$('fAnt').value=String(m.ant!=null?m.ant:3);setRip('f',m.rip);$('fAuto').checked=!!m.auto;setStato(stato);checkFut();autoUI();optSet('f',false);boxSet('fRipBox',!!m.rip);$('shTitle').textContent='Modifica movimento'}
   else if(k==='sc'){const s=db.scad.find(x=>x.id===id);if(!s)return;openSheet('S');editId=id;scat=s.cat;chips($('sCat'),CS,scat,k=>scat=k);$('sTit').value=s.tit;$('sData').value=s.d;$('sAnt').value=String(s.ant!=null?s.ant:7);setRip('s',s.rip);optSet('s',false);boxSet('sRipBox',!!s.rip);$('shTitle').textContent='Modifica scadenza'}
   else{const a=db.app.find(x=>x.id===id);if(!a)return;openSheet('A');editId=id;$('aTit').value=a.tit;$('aData').value=a.d;$('aOra').value=a.ora||'';$('aLuogo').value=a.luogo||'';$('aNota').value=a.nota||'';$('aAnt').value=String(a.ant||60);$('shTitle').textContent='Modifica impegno'}
   $('seg').hidden=true}
@@ -754,7 +775,8 @@ $('save').onclick=()=>{
   if(tipo==='S'){if(!$('sTit').value.trim()||!$('sData').value){toast('Scrivi cosa scade e la data');return}nuovo=put(db.scad,{tit:$('sTit').value.trim(),cat:scat,d:$('sData').value,ant:+$('sAnt').value,rip:getRip('s')});{const x=db.scad.find(y=>y.id===(nuovo||editId));if(x&&!x.rip)delete x.rip}msg=+$('sAnt').value?'Scadenza salvata. Vuoi il promemoria?':''}
   else if(tipo==='A'){if(!$('aTit').value.trim()||!$('aData').value){toast('Scrivi cosa devi fare e il giorno');return}nuovo=put(db.app,{tit:$('aTit').value.trim(),d:$('aData').value,ora:$('aOra').value,luogo:$('aLuogo').value.trim(),nota:$('aNota').value.trim(),ant:+$('aAnt').value});sel=$('aData').value;msg='Impegno salvato. Vuoi il promemoria?'}
   else{const v=parseImp($('fImp').value);if(!v){toast('Scrivi un importo valido, per esempio 12,50');return}if(!$('fData').value){toast(stato==='p'?'Scegli la data di scadenza':'Scegli la data');return}
-    const tb=tipo==='U'&&cat==='bollette'&&bt?bt:undefined;const sp=(cat==='altro'||cat==='altroE')?$('fSpec').value.trim():tb?fOf(tb).n:'';const o={t:tipo,imp:v,cat,d:$('fData').value,n:$('fNota').value.trim(),sp,bt:tb};
+    let tb=tipo==='U'&&cat==='bollette'&&bt?bt:undefined,sp=(cat==='altro'||cat==='altroE'||bolAltro())?$('fSpec').value.trim():tb?fOf(tb).n:'';
+    if(tb==='altro'){const f=folders().find(f=>f.n.toLowerCase()===sp.toLowerCase());if(f){tb=f.k;sp=f.n}else if(!sp)sp='Altro'}const o={t:tipo,imp:v,cat,d:$('fData').value,n:$('fNota').value.trim(),sp,bt:tb};
     if(futuro(o.d))stato='p';
     if(stato==='p'){o.st='p';o.ant=+$('fAnt').value}else{o.st=undefined;o.ant=undefined}
     const rip=getRip('f');o.rip=rip||undefined;o.auto=(stato==='p'&&$('fAuto').checked)||undefined;
@@ -768,7 +790,7 @@ $('save').onclick=()=>{
 function snack(t,id){$('snackTxt').textContent=t;$('snackBtn').dataset.ics=id;$('snack').classList.add('on');clearTimeout(snack.h);snack.h=setTimeout(()=>$('snack').classList.remove('on'),9000)}
 $('snackBtn').addEventListener('click',()=>setTimeout(()=>$('snack').classList.remove('on'),300));
 // dettaglio di movimento, scadenza o impegno
-document.addEventListener('click',e=>{if(e.target.closest('[data-ics],button.addday,a'))return;const r=e.target.closest('[data-mv],[data-sc],[data-ap]');if(!r||r.closest('.sheet'))return;
+document.addEventListener('click',e=>{if(e.target.closest('[data-ics],button.addday,a'))return;const r=e.target.closest('[data-mv],[data-sc],[data-ap]');if(!r||(r.closest('.sheet')&&!r.closest('#sheetL')))return;
   if(r.dataset.mv)openMv(r.dataset.mv);else if(r.dataset.sc)openSc(r.dataset.sc);else openAp(r.dataset.ap)});
 const btn2=(a,b)=>`<div class="two" style="margin-top:14px">${a}${b}</div>`;
 const B_EDIT='<button class="save" id="mvEdit">Modifica</button>',B_DEL='<button class="save" id="mvDel" style="background:#FDECEC;color:var(--red)">Elimina</button>';
@@ -1352,6 +1374,7 @@ function closeTop(){
   if(isOn('sheet3')){sheet3(false);return true}
   if(isOn('sheet2')){closeMenu();return true}
   if(isOn('sheet')){closeSheet();return true}
+  if(isOn('sheetL')){chiudiLista();return true}
   return false}
 function navSync(){if(skipPop)return;const g=!!(history.state&&history.state.cio);if(!atRoot()&&!g)history.pushState({cio:1},'');else if(atRoot()&&g){skipPop=true;history.back()}}
 document.addEventListener('click',()=>{setTimeout(navSync,60);setTimeout(navSync,450)},true);
