@@ -580,11 +580,11 @@ function badge(g,kind){
   if(g<0)return `<div class="badge word" style="background:#FDECEC;color:#D9534F"><b>Scad.</b><small>scaduta</small></div>`;
   let c;if(kind==='A')c=g<=1?['#DCE9F7','#1F5796']:['#EDF3FA','#2B68B0'];else c=g<=7?['#FDECEC','#D9534F']:g<=30?['#FDF4E3','#B87A12']:['#EEF0F3','#5D6470'];
   if(g===0)return `<div class="badge word" style="background:${c[0]};color:${c[1]}"><b>Oggi</b></div>`;
-  if(g===1)return `<div class="badge word" style="background:${c[0]};color:${c[1]}"><b>Dom.</b><small>domani</small></div>`;
+  if(g===1)return `<div class="badge word" style="background:${c[0]};color:${c[1]}"><b>Domani</b></div>`;
   return `<div class="badge" style="background:${c[0]};color:${c[1]}"><b>${g}</b><small>giorni</small></div>`;
 }
 const SCOL='#D9534F',ACOL='#2B68B0';
-function dueRow(x,withCal){const g=x.g!=null?x.g:gg(x.d),e=x.t==='E',am=`${e?'+':'−'} ${eur(x.imp)}`,lb=`<span style="color:${e?'#1E8A55':'#D9534F'};font-weight:600">${e?'da incassare':'da pagare'}</span>`;return `<div class="alert" data-mv="${esc(x.id)}">${badge(g,'S')}<p>${esc(mvName(x))}<small>${withCal?`<b class="amt ${e?'e':''}" style="color:${e?'var(--green)':'var(--navy)'}">${am}</b> · `:''}${lb} · ${fd(x.d)}</small></p>${withCal?`<button class="cal" data-ics="${esc(x.id)}">Calendario</button>`:`<span class="amt ${e?'e':''}">${am}</span>`}</div>`}
+function dueRow(x,withCal){const g=x.g!=null?x.g:gg(x.d),e=x.t==='E',am=`${e?'+':'−'} ${hideAmt?'•••• €':eur(x.imp)}`,lb=`<span style="color:${e?'#1E8A55':'#D9534F'};font-weight:600">${e?'da incassare':'da pagare'}</span>`;return `<div class="alert" data-mv="${esc(x.id)}">${badge(g,'S')}<p>${esc(mvName(x))}<small>${withCal?`<b class="amt ${e?'e':''}" style="color:${e?'var(--green)':'var(--navy)'}">${am}</b> · `:''}${lb} · ${fd(x.d)}</small></p>${withCal?`<button class="cal" data-ics="${esc(x.id)}">Calendario</button>`:`<span class="amt ${e?'e':''}">${am}</span>`}</div>`}
 function itemsOf(d){
   return {
     sc:db.scad.filter(s=>s.d===d),
@@ -666,8 +666,9 @@ function render(){renderLista();
   const upRow=x=>x.k==='M'?dueRow(x):x.k==='S'
     ?`<div class="alert" data-sc="${esc(x.id)}">${badge(x.g,'S')}<p>${esc(x.tit)}<span class="tag" style="background:#FDECEC;color:#D9534F">scadenza</span><small>${cs(x.cat)[0]} · ${fd(x.d)}</small></p></div>`
     :`<div class="alert" data-ap="${esc(x.id)}">${badge(x.g,'A')}<p>${esc(x.tit)}<small>${x.ora?esc(x.ora)+' · ':''}${x.luogo?esc(x.luogo)+' · ':''}${pd(x.d).toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'})}</small></p></div>`;
-  const home=up.filter(x=>x.k==='S'&&x.g<=Math.max(x.ant,30)).slice(0,4);
-  $('alerts').innerHTML=home.map(upRow).join('')||'<p class="empty">Nessuna scadenza nei prossimi 30 giorni.</p>';
+  // come la sezione Scadenze: scadenze e pagamenti in arrivo insieme
+  const arrivo=up.filter(x=>x.g<=(x.k==='S'?Math.max(x.ant,30):30)),home=arrivo.slice(0,4),altre=arrivo.length-home.length;
+  $('alerts').innerHTML=home.map(upRow).join('')+(altre?`<button class="replink" data-go="scad">${altre===1?'Un\'altra':'Altre '+altre} in Scadenze <span aria-hidden="true">›</span></button>`:'')||'<p class="empty">Nessuna scadenza nei prossimi 30 giorni.</p>';
   $('scadlist').innerHTML=[...sc.map(s=>({...s,k:'S'})),...pm.map(m=>({...m,k:'M'}))].sort((a,b)=>a.g-b.g).map(s=>s.k==='M'?dueRow(s,true):`<div class="alert" data-sc="${esc(s.id)}">${badge(s.g,'S')}<p>${esc(s.tit)}<small>${fd(s.d)}${+s.ant?' · avviso '+s.ant+' gg prima':''}</small></p><button class="cal" data-ics="${esc(s.id)}">Calendario</button></div>`).join('')||'<p class="empty">Aggiungi la prima scadenza con il tasto +.</p>';
   // movimenti
   const groups={};msAll.slice().sort((a,b)=>b.d.localeCompare(a.d)).forEach(x=>(groups[x.d]=groups[x.d]||[]).push(x));
