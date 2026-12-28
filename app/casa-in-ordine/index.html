@@ -263,7 +263,6 @@ html:has(.sheet.on),html:has(.viewer:not([hidden])),html:has(.welcome:not([hidde
 .alert .amt{margin-left:auto;font-size:15px}
 .duekpi{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .kpi.sm{padding:8px 10px}.kpi.sm small{font-size:11.5px}.kpi.sm strong{font-size:20px;margin-top:0}
-.duemore{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;background:none;color:var(--pri-ink);font:600 14px Barlow,system-ui,sans-serif;padding:10px 0 2px;cursor:pointer}.duemore .dots{letter-spacing:2px;font-size:16px;line-height:1}
 .mvbig{font-family:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;font-size:40px;font-weight:600;margin:-6px 0 4px}
 .mvbig.e{color:var(--green)}
 .paybox{background:var(--bg);border-radius:12px;padding:12px;margin:10px 0 4px}
@@ -321,8 +320,7 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
       <div class="kpi tap" data-list="mU" role="button" tabindex="0"><small><span class="dot" style="background:var(--red)"></span>Uscite<span class="go" aria-hidden="true">›</span></small><strong id="kU"></strong></div>
       <p class="msal" id="kSal" hidden><span>Saldo del mese</span><b class="pv" id="kS"></b></p>
     </div>
-    <div class="card t-scad" id="dueCard" hidden><h3>Da pagare e da incassare <a data-go="scad">Scadenze</a></h3><div id="dueBody"></div></div>
-    <div class="card t-scad"><h3>Prossime scadenze <a data-go="scad">Scadenze</a></h3><div id="alerts"></div></div>
+    <div class="card t-scad"><h3>Prossime scadenze <a data-go="scad">Scadenze</a></h3><div id="dueBody" hidden></div><div id="alerts"></div></div>
     <div class="card"><h3>Dove vanno i soldi</h3><div class="donut" id="donut"></div></div>
     <div class="card"><h3>Ultimi 6 mesi <span style="font:500 12px Barlow,system-ui,sans-serif;color:var(--muted)"><span class="dot" style="background:var(--green)"></span> entrate &nbsp;<span class="dot" style="background:var(--red)"></span> uscite</span></h3><div class="bars" id="bars"></div><button class="replink" data-go="rep">Resoconto per periodo <span aria-hidden="true">›</span></button></div>
   </section>
@@ -566,7 +564,7 @@ const paid=m=>m.st!=='p';
 // c = momento in cui la voce è stata pagata o il saldo è stato scritto: a differenza di u non cambia con le modifiche o con l'importazione
 const quando=x=>x.c!=null?x.c:(x.u||0);
 function contoNow(){const c=db.conto;if(!c)return 0;return db.mov.filter(m=>paid(m)&&(m.d>c.d||(m.d===c.d&&quando(m)>quando(c)))).reduce((a,m)=>a+(m.t==='E'?m.imp:-m.imp),+c.imp||0)}
-let dueOpen=false,scadTab='list';
+let scadTab='list';
 
 // tipo di bolletta (bt): le stesse cartelle di Documenti > Bollette; sp ne conserva il nome se la cartella viene eliminata
 const bolTipo=x=>x.t==='U'&&x.cat==='bollette'&&x.bt?folders().find(f=>f.k===x.bt):null;
@@ -641,11 +639,8 @@ function render(){renderLista();
   // da pagare / da incassare
   {const pl=db.mov.filter(x=>!paid(x)).map(x=>({...x,g:gg(x.d)})).sort((a,b)=>a.g-b.g);
    const near=pl.filter(x=>x.g<=30),tu=near.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0),te=near.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0);
-   $('dueCard').hidden=!pl.length;
-   $('dueBody').innerHTML=`<div class="duekpi"><div class="kpi sm"><small><span class="dot" style="background:var(--red)"></span>Da pagare, 30 gg</small><strong class="dk">${eur(tu)}</strong></div><div class="kpi sm"><small><span class="dot" style="background:var(--green)"></span>Da incassare, 30 gg</small><strong class="dk">${eur(te)}</strong></div></div>
-     <button class="duemore" id="dueMore" aria-expanded="${dueOpen}"><span class="dots">•••</span> ${dueOpen?'Chiudi l\'elenco ▴':'Vedi l\'elenco ('+pl.length+') ▾'}</button>`
-     +(dueOpen?pl.slice(0,6).map(x=>dueRow(x)).join('')+(pl.length>6?`<button class="replink" data-go="scad">Altre ${pl.length-6} in Scadenze <span aria-hidden="true">›</span></button>`:'')+`<button class="duemore" id="dueLess"><span aria-hidden="true">▴</span> Chiudi l'elenco</button>`:'');
-   $('dueMore').onclick=()=>{dueOpen=!dueOpen;render()};if($('dueLess'))$('dueLess').onclick=()=>{dueOpen=false;render();$('dueCard').scrollIntoView({block:'center',behavior:'smooth'})}}
+   $('dueBody').hidden=!pl.length;
+   $('dueBody').innerHTML=`<div class="duekpi"><div class="kpi sm"><small><span class="dot" style="background:var(--red)"></span>Da pagare, 30 gg</small><strong class="dk">${eur(tu)}</strong></div><div class="kpi sm"><small><span class="dot" style="background:var(--green)"></span>Da incassare, 30 gg</small><strong class="dk">${eur(te)}</strong></div></div>`}
   $('kE').textContent=eur(E);$('kU').textContent=eur(U);$('kTit').textContent=MESI[mo][0].toUpperCase()+MESI[mo].slice(1)+': entrate e uscite';$('kSal').hidden=!(db.conto&&db.conto.d);$('kS').textContent=(E-U<0?'−':'+')+eur(Math.abs(E-U));
   // torta
   const by={};ms.filter(x=>x.t==='U').forEach(x=>by[x.cat]=(by[x.cat]||0)+x.imp);
@@ -662,11 +657,11 @@ function render(){renderLista();
   const sc=db.scad.map(s=>({...s,g:gg(s.d)})).sort((a,b)=>a.g-b.g);
   const pm=db.mov.filter(x=>!paid(x)).map(x=>({...x,g:gg(x.d)}));
   const ap=db.app.map(a=>({...a,g:gg(a.d)})).filter(a=>a.g>=0).sort((a,b)=>a.g-b.g||(a.ora||'').localeCompare(b.ora||''));
-  const up=[...sc.filter(s=>s.g>=0).map(s=>({...s,k:'S'})),...pm.filter(m=>m.g>=0).map(m=>({...m,k:'M',ant:m.ant!=null?m.ant:3}))].sort((a,b)=>a.g-b.g||(a.k==='A'?1:-1));
+  const up=[...sc.filter(s=>s.g>=0).map(s=>({...s,k:'S'})),...pm.map(m=>({...m,k:'M',ant:m.ant!=null?m.ant:3}))].sort((a,b)=>a.g-b.g||(a.k==='A'?1:-1));
   const upRow=x=>x.k==='M'?dueRow(x):x.k==='S'
     ?`<div class="alert" data-sc="${esc(x.id)}">${badge(x.g,'S')}<p>${esc(x.tit)}<span class="tag" style="background:#FDECEC;color:#D9534F">scadenza</span><small>${cs(x.cat)[0]} · ${fd(x.d)}</small></p></div>`
     :`<div class="alert" data-ap="${esc(x.id)}">${badge(x.g,'A')}<p>${esc(x.tit)}<small>${x.ora?esc(x.ora)+' · ':''}${x.luogo?esc(x.luogo)+' · ':''}${pd(x.d).toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'})}</small></p></div>`;
-  // come la sezione Scadenze: scadenze e pagamenti in arrivo insieme
+  // scadenze e pagamenti insieme, in ordine di data; un pagamento scaduto resta in cima finché non è segnato pagato
   const arrivo=up.filter(x=>x.g<=(x.k==='S'?Math.max(x.ant,30):30)),home=arrivo.slice(0,4),altre=arrivo.length-home.length;
   $('alerts').innerHTML=home.map(upRow).join('')+(altre?`<button class="replink" data-go="scad">${altre===1?'Un\'altra':'Altre '+altre} in Scadenze <span aria-hidden="true">›</span></button>`:'')||'<p class="empty">Nessuna scadenza nei prossimi 30 giorni.</p>';
   $('scadlist').innerHTML=[...sc.map(s=>({...s,k:'S'})),...pm.map(m=>({...m,k:'M'}))].sort((a,b)=>a.g-b.g).map(s=>s.k==='M'?dueRow(s,true):`<div class="alert" data-sc="${esc(s.id)}">${badge(s.g,'S')}<p>${esc(s.tit)}<small>${fd(s.d)}${+s.ant?' · avviso '+s.ant+' gg prima':''}</small></p><button class="cal" data-ics="${esc(s.id)}">Calendario</button></div>`).join('')||'<p class="empty">Aggiungi la prima scadenza con il tasto +.</p>';
