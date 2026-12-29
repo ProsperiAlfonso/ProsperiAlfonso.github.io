@@ -276,7 +276,7 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
 .chips button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .chips button.on{border-color:var(--blue);background:var(--pri-t);color:var(--pri-ink);font-weight:600}
-.chips.pick{margin-bottom:10px}.chips.pick button{padding:7px 12px}
+.chips.sf{margin:2px 2px 12px}.chips.sf button{padding:7px 14px}.chips.pick{margin-bottom:10px}.chips.pick button{padding:7px 12px}
 .ripc .chips.pick{margin:0;flex:1}
 .field{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:#fff;min-height:44px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -345,7 +345,7 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
     <div class="card"><h3>Entrate per categoria</h3><div id="repCatE"></div></div>
   </section>
   <section id="v-scad" hidden><div class="seg st docseg" id="scadSeg"><button data-k="list" class="on">Elenco</button><button data-k="cal">Calendario</button></div>
-    <div id="scadListPane"><div class="card" id="scadlist"></div><p class="note">I promemoria arrivano tramite il calendario del telefono: tocca "Calendario" su ogni scadenza.</p></div>
+    <div id="scadListPane"><div class="chips sf" id="scadF" role="group" aria-label="Cosa mostrare"><button data-f="">Tutte</button><button data-f="U">Scadenze</button><button data-f="E">Entrate</button></div><div class="card" id="scadlist"></div><p class="note">I promemoria arrivano tramite il calendario del telefono: tocca "Calendario" su ogni scadenza.</p></div>
     <div id="scadCalPane" hidden><div class="card">
       <div class="wd"><span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span></div>
       <div class="grid" id="grid"></div>
@@ -566,12 +566,14 @@ const paid=m=>m.st!=='p';
 // c = momento in cui la voce è stata pagata o il saldo è stato scritto: a differenza di u non cambia con le modifiche o con l'importazione
 const quando=x=>x.c!=null?x.c:(x.u||0);
 function contoNow(){const c=db.conto;if(!c)return 0;return db.mov.filter(m=>paid(m)&&(m.d>c.d||(m.d===c.d&&quando(m)>quando(c)))).reduce((a,m)=>a+(m.t==='E'?m.imp:-m.imp),+c.imp||0)}
-let dueT='U',scadTab='list';
+let dueT='U',scadF='',scadTab='list';
 
 // tipo di bolletta (bt): le stesse cartelle di Documenti > Bollette; sp ne conserva il nome se la cartella viene eliminata
 const bolTipo=x=>x.t==='U'&&x.cat==='bollette'&&x.bt?folders().find(f=>f.k===x.bt):null;
 const spOf=x=>{const f=bolTipo(x);return f?f.n:x.sp||''};
 const spSub=x=>{const s=spOf(x);return s&&x.n&&!x.n.toLowerCase().includes(s.toLowerCase())?' · '+esc(s):''};
+// filtro dell'elenco Scadenze: '' tutte, U scadenze e uscite da pagare, E entrate da incassare
+const inF=(e,f)=>!f||(f==='E')===e;
 const mvName=x=>{const c=x.t==='E'?ce(x.cat):cu(x.cat);return x.n||spOf(x)||c[0]};
 function inMonth(x,y,mo){const d=pd(x.d);return d.getFullYear()===y&&d.getMonth()===mo}
 const gg=s=>Math.round((pd(s)-today0())/864e5);
@@ -616,9 +618,9 @@ function render(){renderLista();
   const msAll=db.mov.filter(x=>inMonth(x,y,mo)),ms=msAll.filter(paid);
   const E=ms.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0),U=ms.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0);
   if(view==='scad'){
-    const ns=db.scad.filter(x=>inMonth(x,y,mo)).length+db.mov.filter(x=>!paid(x)&&inMonth(x,y,mo)).length;
-    $('saldoLbl').textContent='Scadenze di '+MESI[mo];
-    $('saldo').innerHTML=`${ns}<span>${ns===1?'scadenza':'scadenze'}</span>`;
+    const F=scadTab==='list'?scadF:'',nE=F==='E',ns=(nE?0:db.scad.filter(x=>inMonth(x,y,mo)).length)+db.mov.filter(x=>!paid(x)&&inF(x.t==='E',F)&&inMonth(x,y,mo)).length;
+    $('saldoLbl').textContent=(nE?'Entrate attese di ':'Scadenze di ')+MESI[mo];document.querySelectorAll('#scadF button').forEach(b=>{const on=b.dataset.f===scadF;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+    $('saldo').innerHTML=`${ns}<span>${nE?(ns===1?'entrata':'entrate'):ns===1?'scadenza':'scadenze'}</span>`;
     document.querySelectorAll('#scadSeg button').forEach(b=>b.classList.toggle('on',b.dataset.k===scadTab));$('scadListPane').hidden=scadTab!=='list';$('scadCalPane').hidden=scadTab!=='cal';
   }else{$('saldoLbl').textContent='Saldo del mese';$('saldo').textContent=(E-U>=0?'+':'')+eur(E-U)}
   // con il saldo del conto inserito, in Riepilogo il numero grande è quanto c'è sul conto; il saldo del mese scende sotto
@@ -665,9 +667,9 @@ function render(){renderLista();
     :`<div class="alert" data-ap="${esc(x.id)}">${badge(x.g,'A')}<p>${esc(x.tit)}<small>${x.ora?esc(x.ora)+' · ':''}${x.luogo?esc(x.luogo)+' · ':''}${pd(x.d).toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'})}</small></p></div>`;
   // scadenze e pagamenti insieme, in ordine di data; un pagamento scaduto resta in cima finché non è segnato pagato
   // i due totali scelgono cosa elencare: U scadenze e uscite da pagare, E entrate da incassare
-  const arrivo=up.filter(x=>(x.k==='M'&&x.t==='E')===(dueT==='E')&&x.g<=(x.k==='S'?Math.max(x.ant,30):30)),home=arrivo.slice(0,4),tutte=sc.length+pm.length;
-  $('alerts').innerHTML=(home.map(upRow).join('')||`<p class="empty">${dueT==='E'?'Nessuna entrata prevista':'Nessuna scadenza'} nei prossimi 30 giorni.</p>`)+(tutte?`<button class="replink" data-go="scad" style="text-align:center;border-top-color:#EDD9A6">Vedi tutte (${tutte}) <span aria-hidden="true">›</span></button>`:'');
-  $('scadlist').innerHTML=[...sc.map(s=>({...s,k:'S'})),...pm.map(m=>({...m,k:'M'}))].sort((a,b)=>a.g-b.g).map(s=>s.k==='M'?dueRow(s,true):`<div class="alert" data-sc="${esc(s.id)}">${badge(s.g,'S')}<p>${esc(s.tit)}<small>${fd(s.d)}${+s.ant?' · avviso '+s.ant+' gg prima':''}</small></p><button class="cal" data-ics="${esc(s.id)}">Calendario</button></div>`).join('')||'<p class="empty">Aggiungi la prima scadenza con il tasto +.</p>';
+  const arrivo=up.filter(x=>(x.k==='M'&&x.t==='E')===(dueT==='E')&&x.g<=(x.k==='S'?Math.max(x.ant,30):30)),home=arrivo.slice(0,4),tutte=(dueT==='E'?0:sc.length)+pm.filter(m=>(m.t==='E')===(dueT==='E')).length;
+  $('alerts').innerHTML=(home.map(upRow).join('')||`<p class="empty">${dueT==='E'?'Nessuna entrata prevista':'Nessuna scadenza'} nei prossimi 30 giorni.</p>`)+(tutte?`<button class="replink" data-go="scad" data-f="${dueT}" style="text-align:center;border-top-color:#EDD9A6">Vedi tutte (${tutte}) <span aria-hidden="true">›</span></button>`:'');
+  $('scadlist').innerHTML=[...(scadF==='E'?[]:sc).map(s=>({...s,k:'S'})),...pm.filter(m=>inF(m.t==='E',scadF)).map(m=>({...m,k:'M'}))].sort((a,b)=>a.g-b.g).map(s=>s.k==='M'?dueRow(s,true):`<div class="alert" data-sc="${esc(s.id)}">${badge(s.g,'S')}<p>${esc(s.tit)}<small>${fd(s.d)}${+s.ant?' · avviso '+s.ant+' gg prima':''}</small></p><button class="cal" data-ics="${esc(s.id)}">Calendario</button></div>`).join('')||`<p class="empty">${scadF==='E'?'Nessuna entrata da incassare.':sc.length+pm.length?'Nessuna scadenza in arrivo.':'Aggiungi la prima scadenza con il tasto +.'}</p>`;
   // movimenti
   const groups={};msAll.slice().sort((a,b)=>b.d.localeCompare(a.d)).forEach(x=>(groups[x.d]=groups[x.d]||[]).push(x));
   $('movlist').innerHTML=Object.entries(groups).map(([d,l])=>`<p class="day">${pd(d).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}</p><div class="card" style="margin-bottom:6px;padding:4px 16px">`+l.map(x=>movRow(x)).join('')+'</div>').join('')||'<div class="card"><p class="empty">Nessun movimento in questo mese.</p></div>';
@@ -692,8 +694,9 @@ function render(){renderLista();
 // navigazione
 $('scadSeg').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.k===scadTab)return;scadTab=b.dataset.k;render()};
 let view='home';
-document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
-function go(v){if(lista)chiudiLista();view=v;dueT='U';document.body.classList.remove('sec-home','sec-mov','sec-scad','sec-rep','sec-doc');document.body.classList.add('sec-'+v);['home','mov','scad','rep','doc'].forEach(k=>$('v-'+k).hidden=k!==v);document.body.classList.toggle('inrep',v==='rep'||v==='doc');$('fab').hidden=false;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.go===v));render();scrollTo(0,0)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){go(b.dataset.go);if(b.dataset.f){scadF=b.dataset.f;scadTab='list';render()}}});
+$('scadF').onclick=e=>{const b=e.target.closest('button');if(b){scadF=b.dataset.f;render()}};
+function go(v){if(lista)chiudiLista();view=v;dueT='U';scadF='';document.body.classList.remove('sec-home','sec-mov','sec-scad','sec-rep','sec-doc');document.body.classList.add('sec-'+v);['home','mov','scad','rep','doc'].forEach(k=>$('v-'+k).hidden=k!==v);document.body.classList.toggle('inrep',v==='rep'||v==='doc');$('fab').hidden=false;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.go===v));render();scrollTo(0,0)}
 function shiftMonth(n){cur.setMonth(cur.getMonth()+n);const t=new Date();sel=(cur.getFullYear()===t.getFullYear()&&cur.getMonth()===t.getMonth())?iso(t):iso(cur);render()}
 $('prev').onclick=()=>shiftMonth(-1);$('next').onclick=()=>shiftMonth(1);
 $('grid').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;sel=b.dataset.day;render()});
