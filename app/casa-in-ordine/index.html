@@ -322,7 +322,7 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
   <section id="v-rep" hidden>
     <div class="card" id="repT"><h3 id="repTit"></h3><div class="donut mini" id="repCat"></div></div>
     <div class="card duo" id="repKpi"></div>
-    <div class="card"><h3>Mese per mese</h3><p class="tocca">Tocca un mese per vedere i movimenti</p><div id="repMesi"></div></div>
+    <div class="card"><h3 id="repMt">Mese per mese</h3><p class="tocca">Tocca un mese per vedere i movimenti</p><div id="repMesi"></div></div>
   </section>
   <section id="v-scad" hidden><div class="seg st docseg" id="scadSeg"><button data-k="list" class="on">Elenco</button><button data-k="cal">Calendario</button></div>
     <div id="scadListPane"><div class="chips sf" id="scadF" role="group" aria-label="Cosa mostrare"><button data-f="">Tutte</button><button data-f="E">Entrate</button><button data-f="U">Uscite</button></div><div class="card" id="scadlist"></div><p class="note">I promemoria arrivano tramite il calendario del telefono: tocca "Calendario" su ogni scadenza.</p></div>
@@ -627,9 +627,11 @@ const ripetute=(l,y,mo)=>serie(l,iso(new Date(y,mo,1)),iso(new Date(y,mo+1,0)));
 // voci ancora aperte, più le ripetizioni che cadono nei prossimi 30 giorni
 function aperte(){const t=today0(),l=daFare();return [...l,...serie(l,'',iso(new Date(t.getFullYear(),t.getMonth(),t.getDate()+30)))]}
 function inArrivo(t,y,mo){const n=new Date(),m0=iso(new Date(n.getFullYear(),n.getMonth(),1)),ora=y===n.getFullYear()&&mo===n.getMonth();return [...db.mov.filter(x=>!paid(x)&&x.t===t&&(inMonth(x,y,mo)||(ora&&x.d<m0))),...ripetute(daFare(),y,mo).filter(x=>x.t===t)].sort((a,b)=>a.d.localeCompare(b.d))}
+// lo stesso per un anno intero; nell'anno in corso anche quelle rimaste indietro dagli anni prima
+function inArrivoAnno(t,y){const ora=y===new Date().getFullYear(),da=y+'-01-01',a=y+'-12-31',l=daFare().filter(x=>x.t===t);return [...l.filter(x=>x.d<=a&&(x.d>=da||ora)),...serie(l,da,a)].sort((p,q)=>p.d.localeCompare(q.d))}
 function renderLista(){if(!lista)return;if(lista==='f')return renderFut();if(lista[0]==='c')return renderStorico();const t=lista[1],mese=lista[0]==='m',anno=lista[0]==='y',y=cur.getFullYear(),mo=cur.getMonth(),da=iso(new Date(Date.now()-30*864e5)),oggi=iso(new Date());
   const l=db.mov.filter(x=>paid(x)&&x.t===t&&(mese?inMonth(x,y,mo):anno?pd(x.d).getFullYear()===rep.y:x.d>da&&x.d<=oggi)).sort((a,b)=>b.d.localeCompare(a.d)),tot=l.reduce((a,x)=>a+x.imp,0),g={};
-  l.forEach(x=>(g[x.d]=g[x.d]||[]).push(x));const att=mese?inArrivo(t,y,mo):[],nome=t==='E'?'Entrate':'Uscite',per=mese?MESI[mo]+' '+y:anno?rep.y:'ultimi 30 giorni';
+  l.forEach(x=>(g[x.d]=g[x.d]||[]).push(x));const att=mese?inArrivo(t,y,mo):anno?inArrivoAnno(t,rep.y):[],nome=t==='E'?'Entrate':'Uscite',per=mese?MESI[mo]+' '+y:anno?rep.y:'ultimi 30 giorni';
   $('lsBody').innerHTML=`<h4>${nome}: ${per}</h4><p class="dvsub">${l.length} ${l.length===1?'movimento':'movimenti'}${att.length?(t==='E'?' già incassat':' già pagat')+(l.length===1?'o':'i'):''}${l.length?' · tocca una voce per aprirla':''}</p><p class="mvbig ${t==='E'?'e':''}">${hideAmt?'•••• €':(l.length?(t==='E'?'+':'−')+' ':'')+eur(tot)}</p>`
     +(att.length?`<p class="day">Ancora da ${t==='E'?'incassare':'pagare'}: ${hideAmt?'•••• €':eur(att.reduce((a,x)=>a+x.imp,0))}</p>`+att.map(x=>movRow(x,hideAmt)).join(''):'')
     +(Object.entries(g).map(([d,v])=>`<p class="day">${pd(d).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}</p>`+v.map(x=>movRow(x,hideAmt)).join('')).join('')||(att.length?'':1)&&`<p class="empty">${t==='E'?'Nessuna entrata':'Nessuna uscita'} in questo periodo.</p>`)
@@ -640,25 +642,25 @@ $('bgL').onclick=chiudiLista;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-list]');if(b)apriLista(b.dataset.list)});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const b=e.target.closest&&e.target.closest('[data-list]');if(b){e.preventDefault();apriLista(b.dataset.list)}});
 const tortaTutte={};
-function torta(id,l,nascondi,vuoto){const by={},U=l.reduce((a,x)=>a+x.imp,0),mini=id!=='donut',max=mini?3:6,cifra=v=>nascondi?'•••• €':eur(v).replace(',00','');l.forEach(x=>by[x.cat]=(by[x.cat]||0)+x.imp);
+function torta(id,l,nascondi,vuoto,prev){const by={},U=l.reduce((a,x)=>a+x.imp,0),mini=id!=='donut',max=mini?3:6,cifra=v=>nascondi?'•••• €':eur(v).replace(',00','');l.forEach(x=>by[x.cat]=(by[x.cat]||0)+x.imp);
   const arr=Object.entries(by).sort((a,b)=>b[1]-a[1]);if(!U){$(id).innerHTML=vuoto?`<p class="empty">${vuoto}</p>`:'';return}
   let svg='<svg viewBox="0 0 42 42" width="150" height="150" aria-hidden="true"><circle cx="21" cy="21" r="15.9" fill="none" stroke="#EEF3F3" stroke-width="6"/>',acc=0;
   arr.forEach(([c,v])=>{const p=v/U*100,q=arr.length>1?Math.max(p-.6,0):100;svg+=`<circle cx="21" cy="21" r="15.9" fill="none" stroke="${cu(c)[2]}" stroke-width="6" stroke-dasharray="${q} ${100-q}" stroke-dashoffset="${25-acc}"/>`;acc+=p});
-  svg+=`<text x="21" y="20" text-anchor="middle" font-family="Barlow Condensed" font-weight="600" font-size="6.2" fill="currentColor">${nascondi?'•••• €':eur(U).replace(/,\d\d/,'')}</text><text x="21" y="26" text-anchor="middle" font-family="Barlow" font-size="3.2" fill="#5F6B80">uscite</text></svg>`;
+  svg+=`<text x="21" y="20" text-anchor="middle" font-family="Barlow Condensed" font-weight="600" font-size="6.2" fill="currentColor">${nascondi?'•••• €':eur(U).replace(/,\d\d/,'')}</text><text x="21" y="26" text-anchor="middle" font-family="Barlow" font-size="3.2" fill="#5F6B80">${prev?'da pagare':'uscite'}</text></svg>`;
   const altre=arr.length-max>1?arr.length-max:0,vis=altre&&!tortaTutte[id]?arr.slice(0,max):arr,pc=v=>Math.round(v/U*100)+'%';
-  $(id).innerHTML=svg+'<div class="legend">'+vis.map(([c,v])=>`<div class="tap" data-list="c:U:${c}" role="button" tabindex="0"><span class="lic" style="background:${tint(cu(c)[2])}">${ico(cu(c)[1],cu(c)[2],15)}</span><span class="cnm">${cu(c)[0]}${FR}${mini?`<small>${cifra(v)} · ${pc(v)}</small>`:''}</span>${mini?'':`<em>${cifra(v)}</em><span class="pc">${pc(v)}</span>`}</div>`).join('')+(altre?`<button class="lnk" style="padding:6px 0;text-align:left">${tortaTutte[id]?'Mostra meno':`Vedi altre ${altre}`}</button>`:'')+'</div>';
-  if(altre)$(id).querySelector('.lnk').onclick=()=>{tortaTutte[id]=!tortaTutte[id];torta(id,l,nascondi,vuoto)}}
+  $(id).innerHTML=svg+'<div class="legend">'+vis.map(([c,v])=>{const st=!prev||db.mov.some(x=>paid(x)&&x.t==='U'&&x.cat===c);return `<div${st?` class="tap" data-list="c:U:${c}" role="button" tabindex="0"`:''}><span class="lic" style="background:${tint(cu(c)[2])}">${ico(cu(c)[1],cu(c)[2],15)}</span><span class="cnm">${cu(c)[0]}${st?FR:''}${mini?`<small>${cifra(v)} · ${pc(v)}</small>`:''}</span>${mini?'':`<em>${cifra(v)}</em><span class="pc">${pc(v)}</span>`}</div>`}).join('')+(altre?`<button class="lnk" style="padding:6px 0;text-align:left">${tortaTutte[id]?'Mostra meno':`Vedi altre ${altre}`}</button>`:'')+'</div>';
+  if(altre)$(id).querySelector('.lnk').onclick=()=>{tortaTutte[id]=!tortaTutte[id];torta(id,l,nascondi,vuoto,prev)}}
 function render(){renderLista();
   const y=cur.getFullYear(),mo=cur.getMonth();
   {const o=new Date();$('oggi').textContent=o.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).replace(/\./g,'')}$('cnM').textContent=MESI[mo][0].toUpperCase()+MESI[mo].slice(1)+' '+y;$('hnM').textContent=MESI[mo][0].toUpperCase()+MESI[mo].slice(1,3)+' '+y;[0,1,2].forEach(i=>document.body.classList.toggle('tono'+i,mo%3===i));
-  const msAll=db.mov.filter(x=>inMonth(x,y,mo)),ms=msAll.filter(paid);
+  const msAll=db.mov.filter(x=>inMonth(x,y,mo)),ms=msAll.filter(paid),msV=[...msAll,...ripetute(daFare(),y,mo)]; // msV: anche le voci che si ripetono nel mese
   const E=ms.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0),U=ms.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0);
   if(view==='scad'){
     const F=scadTab==='list'?scadF:'',nE=F==='E',qui=x=>scadTab==='list'||inMonth(x,y,mo),ns=(nE?0:db.scad.filter(qui).length)+(scadTab==='list'?aperte():[...daFare().filter(qui),...ripetute(daFare(),y,mo)]).filter(x=>inF(x.t==='E',F)).length+(scadTab==='list'?0:ripetute(db.scad,y,mo).length); // l'elenco conta tutto quello che mostra, il calendario il mese
     $('saldoLbl').textContent=nE?'Entrate da incassare':F?(db.scad.length?'Uscite e scadenze':'Uscite da pagare'):scadTab==='list'?'Tutte le scadenze':'Scadenze di '+MESI[mo];document.querySelectorAll('#scadF button').forEach(b=>{const on=b.dataset.f===scadF;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
     $('saldo').innerHTML=`${ns}<span>${nE?(ns===1?'entrata':'entrate'):F&&!db.scad.length?(ns===1?'uscita':'uscite'):ns===1?'scadenza':'scadenze'}</span>`;
     document.querySelectorAll('#scadSeg button').forEach(b=>b.classList.toggle('on',b.dataset.k===scadTab));$('scadListPane').hidden=scadTab!=='list';$('scadCalPane').hidden=scadTab!=='cal';
-  }else if(view==='mov'){const n=msAll.length;$('mnM').textContent=MESI[mo][0].toUpperCase()+MESI[mo].slice(1)+' '+y;$('mnN').textContent=n+(n===1?' movimento':' movimenti');const o=new Date(),via=o.getMonth()!==mo||o.getFullYear()!==y;$('mnO').hidden=!via;$('mnO').textContent='Torna a '+MESI[o.getMonth()]
+  }else if(view==='mov'){const n=msV.length;$('mnM').textContent=MESI[mo][0].toUpperCase()+MESI[mo].slice(1)+' '+y;$('mnN').textContent=n+(n===1?' movimento':' movimenti');const o=new Date(),via=o.getMonth()!==mo||o.getFullYear()!==y;$('mnO').hidden=!via;$('mnO').textContent='Torna a '+MESI[o.getMonth()]
   }else{$('saldoLbl').textContent='Saldo di '+MESI[mo];$('saldo').textContent=(E-U>=0?'+':'')+eur(E-U)}
   // in Riepilogo il numero grande è il saldo ad oggi e non cambia con il mese; il saldo del mese sta nel suo riquadro
   {const has=haConto(),home=view==='home';$('saldoPrev').hidden=true;$('saldoConto').hidden=!home||has;
@@ -673,12 +675,12 @@ function render(){renderLista();
    const near=pl.filter(x=>x.g<=30),tu=near.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0),te=near.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0);
    $('dueBody').innerHTML=`<div class="duekpi"><button class="kpi sm" data-due="E" aria-pressed="${dueT==='E'}"><small><span class="dot" style="background:var(--green)"></span>Entrate</small><strong class="dk">${eur(te)}</strong></button><button class="kpi sm" data-due="U" aria-pressed="${dueT==='U'}"><small><span class="dot" style="background:var(--red)"></span>Scadenze</small><strong class="dk">${eur(tu)}</strong></button></div>`;
    $('dueBody').querySelectorAll('[data-due]').forEach(b=>b.onclick=()=>{dueT=b.dataset.due;render();$('dueBody').querySelector(`[data-due=${dueT}]`).focus({preventScroll:true})})}
-  $('kE').textContent=eur(E);$('kU').textContent=eur(U);['E','U'].forEach(t=>{const v=inArrivo(t,y,mo).reduce((a,x)=>a+x.imp,0),e=$('k'+t+'p');e.hidden=!v;e.innerHTML=v?`<b>${t==='E'?'+':'−'} ${hideAmt?'•••• €':eur(v)}</b> da ${t==='E'?'incassare':'pagare'}`:''});document.querySelectorAll('.kmese').forEach(e=>e.textContent=MESI[mo]);$('kSal').hidden=false;$('kS').textContent=(E-U<0?'−':'+')+eur(Math.abs(E-U));
+  $('kE').textContent=eur(E);$('kU').textContent=eur(U);['E','U'].forEach(t=>{const v=inArrivo(t,y,mo).reduce((a,x)=>a+x.imp,0),e=$('k'+t+'p');e.hidden=!v;e.innerHTML=v?`<b>${t==='E'?'+':'−'} ${hideAmt?'•••• €':eur(v)}</b> da&nbsp;${t==='E'?'incassare':'pagare'}`:''});document.querySelectorAll('.kmese').forEach(e=>e.textContent=MESI[mo]);$('kSal').hidden=false;$('kS').textContent=(E-U<0?'−':'+')+eur(Math.abs(E-U));
   // torta
   // nella home le spese di sempre, in Movimenti solo quelle del mese
   const spese=db.mov.filter(x=>paid(x)&&x.t==='U');torta('donut',spese,hideAmt,'Ancora nessuna uscita.');
   $('donutHint').hidden=!spese.length;const prima=spese.reduce((a,x)=>!a||x.d<a?x.d:a,'');$('dvM').textContent=prima?'da '+MESI[pd(prima).getMonth()]+' '+pd(prima).getFullYear():'';
-  $('movT').hidden=!U;$('movTm').textContent='Spese di '+MESI[mo];torta('donutM',ms.filter(x=>x.t==='U'),false,'');
+  {const fut=new Date(y,mo,1)>new Date(),l=(fut?msV:ms).filter(x=>x.t==='U');$('movT').hidden=!l.length;$('movTm').textContent=(fut?'Spese previste di ':'Spese di ')+MESI[mo];torta('donutM',l,false,'',fut)} // mese futuro: quello che c'è da pagare
   {const d30=iso(new Date(Date.now()-30*864e5)),oggi=iso(new Date()),tot=t=>db.mov.filter(m=>paid(m)&&m.t===t&&m.d>d30&&m.d<=oggi).reduce((a,m)=>a+m.imp,0);{const v=tot('E');$('k30E').textContent=(v?'+':'')+eur(v)};{const v=tot('U');$('k30U').textContent=(v?'−':'')+eur(v)}}
   // barre
   const ser=[];const og=today0();for(let i=5;i>=0;i--){const d=new Date(og.getFullYear(),og.getMonth()-i,1),l=db.mov.filter(x=>paid(x)&&inMonth(x,d.getFullYear(),d.getMonth()));ser.push({k:d.getFullYear()+'-'+d.getMonth(),n:MESI[d.getMonth()]+' '+d.getFullYear(),m:MESI[d.getMonth()].slice(0,3),e:l.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0),u:l.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0)})}
@@ -698,7 +700,7 @@ function render(){renderLista();
   $('alerts').innerHTML=(home.map(upRow).join('')||`<p class="empty">${dueT==='E'?'Nessuna entrata prevista':'Nessuna scadenza'} nei prossimi 30 giorni.</p>`)+(tutte?`<button class="replink" data-go="scad" data-f="${dueT}" style="text-align:center;border-top-color:#EDD9A6">Vedi tutte (${tutte}) <span aria-hidden="true">›</span></button>`:'');
   $('scadlist').innerHTML=[...(scadF==='E'?[]:sc).map(s=>({...s,k:'S'})),...pm.filter(m=>inF(m.t==='E',scadF)).map(m=>({...m,k:'M'}))].sort((a,b)=>a.g-b.g).map(s=>s.k==='M'?dueRow(s,true):`<div class="alert" data-sc="${esc(s.id)}">${badge(s.g,'S')}<p>${esc(s.tit)}<small>${fd(s.d)}${+s.ant?' · avviso '+s.ant+' gg prima':''}</small></p><button class="cal" data-ics="${esc(s.id)}">Calendario</button></div>`).join('')||`<p class="empty">${scadF==='E'?'Nessuna entrata da incassare.':sc.length+pm.length?'Nessuna scadenza in arrivo.':'Aggiungi la prima scadenza con il tasto +.'}</p>`;
   // movimenti
-  const groups={};msAll.slice().sort((a,b)=>b.d.localeCompare(a.d)).forEach(x=>(groups[x.d]=groups[x.d]||[]).push(x));
+  const groups={};msV.sort((a,b)=>b.d.localeCompare(a.d)).forEach(x=>(groups[x.d]=groups[x.d]||[]).push(x));
   $('movlist').innerHTML=Object.entries(groups).map(([d,l])=>`<p class="day">${pd(d).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}</p><div class="card" style="margin-bottom:6px;padding:4px 16px">`+l.map(x=>movRow(x)).join('')+'</div>').join('')||'<div class="card"><p class="empty">Nessun movimento in questo mese.</p></div>';
   // agenda: griglia
   const first=new Date(y,mo,1),lead=(first.getDay()+6)%7,nd=new Date(y,mo+1,0).getDate(),tIso=iso(new Date());
@@ -876,12 +878,15 @@ let rep={y:new Date().getFullYear()};
 function renderRep(){
   const y=rep.y,oy=new Date().getFullYear(),eu=v=>hideAmt?'•••• €':eur(v),sg=v=>hideAmt?'•••• €':(v<0?'−':'+')+eur(Math.abs(v)),somma=(l,t)=>l.filter(x=>x.t===t).reduce((a,x)=>a+x.imp,0);
   const ms=db.mov.filter(x=>paid(x)&&pd(x.d).getFullYear()===y),E=somma(ms,'E'),U=somma(ms,'U');
-  $('mnM').textContent=y;$('mnN').textContent=ms.length+(ms.length===1?' movimento':' movimenti');$('mnO').hidden=y===oy;$('mnO').textContent='Torna al '+oy;
-  $('repKpi').innerHTML=`<div class="kpi tap" data-list="yE" role="button" tabindex="0"><small><span class="dot" style="background:var(--green)"></span><span class="kl">Entrate</span><span class="go" aria-hidden="true">›</span></small><strong>${eu(E)}</strong></div><div class="kpi tap" data-list="yU" role="button" tabindex="0"><small><span class="dot" style="background:var(--red)"></span><span class="kl">Uscite</span><span class="go" aria-hidden="true">›</span></small><strong>${eu(U)}</strong></div><p class="msal"><span>${E-U<0?'Speso più di quanto entrato':'Rimasto'}</span><b${E-U<0&&!hideAmt?' style="color:var(--red)"':''}>${sg(E-U)}</b></p>`;
-  const rows=[];for(let m=0;m<12;m++){const l=ms.filter(x=>pd(x.d).getMonth()===m);if(l.length)rows.push({m,e:somma(l,'E'),u:somma(l,'U')})}
+  // anno non ancora iniziato: torta e mesi mostrano quello che è previsto, come in Movimenti
+  const aE=inArrivoAnno('E',y),aU=inArrivoAnno('U',y),fut=y>oy,vis=fut?[...ms,...aE,...aU]:ms,nm=ms.length+aE.length+aU.length;
+  const kp=(l,t)=>{const v=somma(l,t);return v?`<span class="kp"><b style="color:${t==='E'?'#1B7A4B':'#C2453F'}">${t==='E'?'+':'−'} ${eu(v)}</b> da&nbsp;${t==='E'?'incassare':'pagare'}</span>`:''};
+  $('mnM').textContent=y;$('mnN').textContent=nm+(nm===1?' movimento':' movimenti');$('mnO').hidden=y===oy;$('mnO').textContent='Torna al '+oy;
+  $('repKpi').innerHTML=`<div class="kpi tap" data-list="yE" role="button" tabindex="0"><small><span class="dot" style="background:var(--green)"></span><span class="kl">Entrate</span><span class="go" aria-hidden="true">›</span></small><strong>${eu(E)}</strong>${kp(aE,'E')}</div><div class="kpi tap" data-list="yU" role="button" tabindex="0"><small><span class="dot" style="background:var(--red)"></span><span class="kl">Uscite</span><span class="go" aria-hidden="true">›</span></small><strong>${eu(U)}</strong>${kp(aU,'U')}</div><p class="msal"><span>${E-U<0?'Speso più di quanto entrato':'Rimasto'}</span><b${E-U<0&&!hideAmt?' style="color:var(--red)"':''}>${sg(E-U)}</b></p>`;
+  const rows=[];for(let m=0;m<12;m++){const l=vis.filter(x=>pd(x.d).getMonth()===m);if(l.length)rows.push({m,e:somma(l,'E'),u:somma(l,'U')})}
   const mx=Math.max(1,...rows.map(r=>Math.max(r.e,r.u)));
   $('repMesi').innerHTML=rows.reverse().map(r=>`<button class="yrow" data-ym="${y}-${r.m}"><span class="yh"><b>${MESI[r.m][0].toUpperCase()+MESI[r.m].slice(1)}</b><b style="color:${hideAmt?'inherit':r.e-r.u<0?'var(--red)':'var(--green)'}">${sg(r.e-r.u)} <span class="cgo" aria-hidden="true">›</span></b></span>${[['Entrate',r.e,'--green'],['Uscite',r.u,'--red']].map(([n,v,c])=>`<span class="yl"><span>${n}</span><span class="yb"><i style="width:${hideAmt?0:v/mx*100}%;background:var(${c})"></i></span><span>${eu(v)}</span></span>`).join('')}</button>`).join('')||`<p class="empty">Nessun movimento nel ${y}.</p>`;
-  $('repT').hidden=!U;$('repTit').textContent='Spese del '+y;torta('repCat',ms.filter(x=>x.t==='U'),hideAmt,'');
+  {const l=vis.filter(x=>x.t==='U');$('repT').hidden=!l.length;$('repTit').textContent=(fut?'Spese previste del ':'Spese del ')+y;$('repMt').textContent=fut?'Mese per mese, previsti':'Mese per mese';torta('repCat',l,hideAmt,'',fut)}
 }
 ['repMesi','bars'].forEach(i=>$(i).addEventListener('click',e=>{const b=e.target.closest('[data-ym]');if(!b)return;const [y,m]=b.dataset.ym.split('-').map(Number);cur=new Date(y,m,1);go('mov')}));
 let hideAmt=false;try{hideAmt=localStorage.getItem('casainordine.nascondi')==='1'}catch(e){}
