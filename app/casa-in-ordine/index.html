@@ -627,9 +627,9 @@ function aperte(){const t=today0(),l=daFare();return [...l,...serie(l,'',iso(new
 function inArrivo(t,y,mo){const n=new Date(),m0=iso(new Date(n.getFullYear(),n.getMonth(),1)),ora=y===n.getFullYear()&&mo===n.getMonth();return [...db.mov.filter(x=>!paid(x)&&x.t===t&&(inMonth(x,y,mo)||(ora&&x.d<m0))),...ripetute(daFare(),y,mo).filter(x=>x.t===t)].sort((a,b)=>a.d.localeCompare(b.d))}
 function renderLista(){if(!lista)return;if(lista==='f')return renderFut();if(lista[0]==='c')return renderStorico();const t=lista[1],mese=lista[0]==='m',anno=lista[0]==='y',y=cur.getFullYear(),mo=cur.getMonth(),da=iso(new Date(Date.now()-30*864e5)),oggi=iso(new Date());
   const l=db.mov.filter(x=>paid(x)&&x.t===t&&(mese?inMonth(x,y,mo):anno?pd(x.d).getFullYear()===rep.y:x.d>da&&x.d<=oggi)).sort((a,b)=>b.d.localeCompare(a.d)),tot=l.reduce((a,x)=>a+x.imp,0),g={};
-  l.forEach(x=>(g[x.d]=g[x.d]||[]).push(x));const att=mese?inArrivo(t,y,mo):[],nome=t==='E'?'Entrate':'Uscite',per=mese?MESI[mo]+' '+y:anno?rep.y:'ultimi 30 giorni';
-  $('lsBody').innerHTML=`<h4>${nome}: ${per}</h4><p class="dvsub">${l.length} ${l.length===1?'movimento':'movimenti'}${att.length?(t==='E'?' già incassat':' già pagat')+(l.length===1?'o':'i'):''}${l.length?' · tocca una voce per aprirla':''}</p><p class="mvbig ${t==='E'?'e':''}">${hideAmt?'•••• €':(l.length?(t==='E'?'+':'−')+' ':'')+eur(tot)}</p>`
-    +(att.length?`<p class="day">Ancora da ${t==='E'?'incassare':'pagare'}: ${hideAmt?'•••• €':eur(att.reduce((a,x)=>a+x.imp,0))}</p>`+att.map(x=>movRow(x,hideAmt)).join(''):'')
+  l.forEach(x=>(g[x.d]=g[x.d]||[]).push(x));const att=mese?inArrivo(t,y,mo):[],nome=t==='E'?'Entrate':'Uscite',per=mese?MESI[mo]+' '+y:anno?rep.y:'ultimi 30 giorni',fut=mese&&new Date(y,mo,1)>new Date()&&!l.length&&att.length,sAtt=att.reduce((a,x)=>a+x.imp,0);
+  $('lsBody').innerHTML=`<h4>${nome}: ${per}</h4><p class="dvsub">${fut?att.length+(att.length===1?' voce prevista':' voci previste'):`${l.length} ${l.length===1?'movimento':'movimenti'}`}${att.length&&!fut?(t==='E'?' già incassat':' già pagat')+(l.length===1?'o':'i'):''}${l.length?' · tocca una voce per aprirla':''}</p><p class="mvbig ${t==='E'?'e':''}">${hideAmt?'•••• €':(l.length||fut?(t==='E'?'+':'−')+' ':'')+eur(fut?sAtt:tot)}</p>`
+    +(att.length?(fut?'':`<p class="day">Ancora da ${t==='E'?'incassare':'pagare'}: ${hideAmt?'•••• €':eur(sAtt)}</p>`)+att.map(x=>movRow(x,hideAmt)).join(''):'')
     +(Object.entries(g).map(([d,v])=>`<p class="day">${pd(d).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}</p>`+v.map(x=>movRow(x,hideAmt)).join('')).join('')||(att.length?'':1)&&`<p class="empty">${t==='E'?'Nessuna entrata':'Nessuna uscita'} in questo periodo.</p>`)
     +'<button class="lnk" id="lsX" style="width:100%">Chiudi</button>';$('lsX').onclick=chiudiLista}
 function apriLista(k){lista=k;stM=view==='mov'?cur.getFullYear()*12+cur.getMonth():'';renderLista();$('sheetL').scrollTop=0;if(k[0]==='c')stVai();openSh('L')}
@@ -651,13 +651,15 @@ function render(){renderLista();
   {const o=new Date();$('oggi').textContent=o.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).replace(/\./g,'')}$('cnM').textContent=MESI[mo][0].toUpperCase()+MESI[mo].slice(1)+' '+y;$('hnM').textContent=MESI[mo][0].toUpperCase()+MESI[mo].slice(1,3)+' '+y;[0,1,2].forEach(i=>document.body.classList.toggle('tono'+i,mo%3===i));
   const msAll=db.mov.filter(x=>inMonth(x,y,mo)),ms=msAll.filter(paid);
   const E=ms.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0),U=ms.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0);
+  // mese non ancora iniziato: in grande quello che è previsto, invece di zero
+  const fut=new Date(y,mo,1)>new Date(),som=t=>inArrivo(t,y,mo).reduce((a,x)=>a+x.imp,0),aE=som('E'),aU=som('U'),vE=fut?E+aE:E,vU=fut?U+aU:U;
   if(view==='scad'){
     const F=scadTab==='list'?scadF:'',nE=F==='E',qui=x=>scadTab==='list'||inMonth(x,y,mo),ns=(nE?0:db.scad.filter(qui).length)+(scadTab==='list'?aperte():[...daFare().filter(qui),...ripetute(daFare(),y,mo)]).filter(x=>inF(x.t==='E',F)).length+(scadTab==='list'?0:ripetute(db.scad,y,mo).length); // l'elenco conta tutto quello che mostra, il calendario il mese
     $('saldoLbl').textContent=nE?'Entrate da incassare':F?(db.scad.length?'Uscite e scadenze':'Uscite da pagare'):scadTab==='list'?'Tutte le scadenze':'Scadenze di '+MESI[mo];document.querySelectorAll('#scadF button').forEach(b=>{const on=b.dataset.f===scadF;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
     $('saldo').innerHTML=`${ns}<span>${nE?(ns===1?'entrata':'entrate'):F&&!db.scad.length?(ns===1?'uscita':'uscite'):ns===1?'scadenza':'scadenze'}</span>`;
     document.querySelectorAll('#scadSeg button').forEach(b=>b.classList.toggle('on',b.dataset.k===scadTab));$('scadListPane').hidden=scadTab!=='list';$('scadCalPane').hidden=scadTab!=='cal';
   }else if(view==='mov'){const n=msAll.length;$('mnM').textContent=MESI[mo][0].toUpperCase()+MESI[mo].slice(1)+' '+y;$('mnN').textContent=n+(n===1?' movimento':' movimenti');const o=new Date(),via=o.getMonth()!==mo||o.getFullYear()!==y;$('mnO').hidden=!via;$('mnO').textContent='Torna a '+MESI[o.getMonth()]
-  }else{$('saldoLbl').textContent='Saldo di '+MESI[mo];$('saldo').textContent=(E-U>=0?'+':'')+eur(E-U)}
+  }else{{const f=fut&&view==='home',v=f?vE-vU:E-U;$('saldoLbl').textContent=(f?'Saldo previsto di ':'Saldo di ')+MESI[mo];$('saldo').textContent=(v>=0?'+':'')+eur(v)}}
   // con il saldo del conto inserito, in Riepilogo il numero grande è quanto c'è sul conto; il saldo del mese scende sotto
   {const c=db.conto,has=!!(c&&c.d),home=view==='home',big=home&&has,t=new Date(),isCur=y===t.getFullYear()&&mo===t.getMonth(),m0=iso(new Date(y,mo,1));
    const sg=v=>(v<0?'−':'+')+eur(Math.abs(v));
@@ -669,14 +671,14 @@ function render(){renderLista();
      $('saldoPrev').hidden=true;$('saldoFut').hidden=!op.length;if(op.length)$('saldoFut').innerHTML=`<small>Saldo tra 30&nbsp;gg&nbsp;›</small><b class="pv">${(v+oE-oU<0?'−':'')+eur(Math.abs(v+oE-oU))}</b>`;
      $('cUpd').onclick=e=>{e.stopPropagation();contoSheet()}}
    else{$('saldo').className='';$('saldoFut').hidden=true;$('saldoConto').hidden=!home||has;if(home&&!has){$('saldoConto').innerHTML='<u>+ Inserisci il saldo del conto</u>';$('saldoConto').onclick=contoSheet}
-     const pv=E-U+plE-plU,show=pl.length&&home;$('saldoPrev').hidden=!show;
+     const pv=E-U+plE-plU,show=pl.length&&home&&!fut;$('saldoPrev').hidden=!show;
      if(show)$('saldoPrev').innerHTML=`Dopo i pagamenti in scadenza: <b class="pv">${(pv>=0?'+':'')+eur(pv)}</b>`}}
   // da pagare / da incassare
   {const pl=aperte().map(x=>({...x,g:gg(x.d)})).sort((a,b)=>a.g-b.g);
    const near=pl.filter(x=>x.g<=30),tu=near.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0),te=near.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0);
    $('dueBody').innerHTML=`<div class="duekpi"><button class="kpi sm" data-due="E" aria-pressed="${dueT==='E'}"><small><span class="dot" style="background:var(--green)"></span>Entrate</small><strong class="dk">${eur(te)}</strong></button><button class="kpi sm" data-due="U" aria-pressed="${dueT==='U'}"><small><span class="dot" style="background:var(--red)"></span>Scadenze</small><strong class="dk">${eur(tu)}</strong></button></div>`;
    $('dueBody').querySelectorAll('[data-due]').forEach(b=>b.onclick=()=>{dueT=b.dataset.due;render();$('dueBody').querySelector(`[data-due=${dueT}]`).focus({preventScroll:true})})}
-  $('kE').textContent=eur(E);$('kU').textContent=eur(U);['E','U'].forEach(t=>{const v=inArrivo(t,y,mo).reduce((a,x)=>a+x.imp,0),e=$('k'+t+'p');e.hidden=!v;e.innerHTML=v?`<b>${t==='E'?'+':'−'} ${hideAmt?'•••• €':eur(v)}</b> da ${t==='E'?'incassare':'pagare'}`:''});document.querySelectorAll('.kmese').forEach(e=>e.textContent=MESI[mo]);$('kSal').hidden=!(db.conto&&db.conto.d);$('kS').textContent=(E-U<0?'−':'+')+eur(Math.abs(E-U));
+  $('kE').textContent=eur(vE);$('kU').textContent=eur(vU);['E','U'].forEach(t=>{const v=fut?0:t==='E'?aE:aU,e=$('k'+t+'p');e.hidden=!v;e.innerHTML=v?`<b>${t==='E'?'+':'−'} ${hideAmt?'•••• €':eur(v)}</b> da ${t==='E'?'incassare':'pagare'}`:''});document.querySelectorAll('.kmese').forEach(e=>e.textContent=fut?'previste':MESI[mo]);$('kSal').firstElementChild.textContent=fut?'Saldo previsto del mese':'Saldo del mese';$('kSal').hidden=!(db.conto&&db.conto.d);$('kS').textContent=(vE-vU<0?'−':'+')+eur(Math.abs(vE-vU));
   // torta
   // nella home le spese di sempre, in Movimenti solo quelle del mese
   const spese=db.mov.filter(x=>paid(x)&&x.t==='U');torta('donut',spese,hideAmt,'Ancora nessuna uscita.');
