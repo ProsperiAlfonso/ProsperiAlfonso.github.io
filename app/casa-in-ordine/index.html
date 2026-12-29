@@ -223,6 +223,8 @@ body.instOn .toast{bottom:calc(240px + env(safe-area-inset-bottom))}
 /* un colore tenue per sezione: Movimenti verde, Scadenze giallo, Documenti azzurro */
 body{transition:background-color .25s;min-height:100vh;min-height:100dvh}
 body.sec-mov,body.sec-rep{background:#DDF0E4}
+/* Movimenti: a ogni cambio di mese una tonalità diversa, sempre nella famiglia del verde */
+body.sec-mov.tono0{background:#D3ECEE}body.sec-mov.tono1{background:#E8EFCF}
 body.sec-scad{background:#FFEFC7}
 body.sec-doc{background:#DAE9F8}
 body.sec-doc.sec-bol{background:#FBE1DE}
@@ -623,7 +625,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-list]');if
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const b=e.target.closest&&e.target.closest('[data-list]');if(b){e.preventDefault();apriLista(b.dataset.list)}});
 function render(){renderLista();
   const y=cur.getFullYear(),mo=cur.getMonth();
-  $('mlabel').textContent=MESI[mo]+' '+y;
+  $('mlabel').textContent=MESI[mo]+' '+y;[0,1,2].forEach(i=>document.body.classList.toggle('tono'+i,mo%3===i));
   const msAll=db.mov.filter(x=>inMonth(x,y,mo)),ms=msAll.filter(paid);
   const E=ms.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0),U=ms.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0);
   if(view==='scad'){
