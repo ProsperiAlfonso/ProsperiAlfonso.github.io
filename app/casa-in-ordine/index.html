@@ -618,8 +618,8 @@ function render(){renderLista();
   const msAll=db.mov.filter(x=>inMonth(x,y,mo)),ms=msAll.filter(paid);
   const E=ms.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0),U=ms.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0);
   if(view==='scad'){
-    const F=scadTab==='list'?scadF:'',nE=F==='E',ns=(nE?0:db.scad.filter(x=>inMonth(x,y,mo)).length)+db.mov.filter(x=>!paid(x)&&inF(x.t==='E',F)&&inMonth(x,y,mo)).length;
-    $('saldoLbl').textContent=(nE?'Entrate attese di ':'Scadenze di ')+MESI[mo];document.querySelectorAll('#scadF button').forEach(b=>{const on=b.dataset.f===scadF;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+    const F=scadTab==='list'?scadF:'',nE=F==='E',qui=x=>!!F||inMonth(x,y,mo),ns=(nE?0:db.scad.filter(qui).length)+db.mov.filter(x=>!paid(x)&&inF(x.t==='E',F)&&qui(x)).length; // con il filtro la testata conta tutto l'elenco, altrimenti il mese
+    $('saldoLbl').textContent=nE?'Entrate da incassare':F?'Tutte le scadenze':'Scadenze di '+MESI[mo];document.querySelectorAll('#scadF button').forEach(b=>{const on=b.dataset.f===scadF;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
     $('saldo').innerHTML=`${ns}<span>${nE?(ns===1?'entrata':'entrate'):ns===1?'scadenza':'scadenze'}</span>`;
     document.querySelectorAll('#scadSeg button').forEach(b=>b.classList.toggle('on',b.dataset.k===scadTab));$('scadListPane').hidden=scadTab!=='list';$('scadCalPane').hidden=scadTab!=='cal';
   }else{$('saldoLbl').textContent='Saldo del mese';$('saldo').textContent=(E-U>=0?'+':'')+eur(E-U)}
