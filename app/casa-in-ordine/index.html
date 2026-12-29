@@ -499,6 +499,7 @@ const tint=c=>c+'1F';
 const cu=k=>CU[k]||CU.altro,ce=k=>CE[k]||CE.altroE,cs=k=>CS[k]||CS.altro;
 const K='casainordine.v1';
 const eur=n=>{n=Math.round(n*100)/100;const v=Math.abs(n).toFixed(2).split('.');return (n<0?'-':'')+v[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+v[1]+' €'};
+const r2=n=>Math.round(n*100)/100||0; // somme di decimali: via i residui, mai −0,00
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const pd=s=>{const a=s.split('-');return new Date(+a[0],a[1]-1,+a[2])};
@@ -510,7 +511,7 @@ let prof=null; try{prof=JSON.parse(localStorage.getItem(PK))}catch(e){}
 function saveProf(){try{prof?localStorage.setItem(PK,JSON.stringify(prof)):localStorage.removeItem(PK)}catch(e){}}
 let db; try{db=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!db){db=(!prof||prof.mode==='esempio')?Object.assign(demo(),{demo:true}):{mov:[],scad:[],app:[]}}
-db.app=db.app||[];db.del=db.del||[];db.bol=db.bol||[];db.cart=db.cart||[];
+function completa(){['mov','scad','app','del','doc','bol','cart'].forEach(k=>{if(!db[k])db[k]=[]})}completa();
 // uscite/entrate segnate pagate ma con data futura (anche inserite prima di questa regola o da un altro dispositivo) diventano da pagare
 // primo dato vero inserito dalla demo: via gli esempi, da qui in poi è un ospite
 function esciDemo(){if(!db.demo)return;db={mov:[],scad:[],app:[],del:[],doc:[],bol:[],cart:[]};if(prof&&prof.mode==='esempio'){prof={mode:'ospite'};saveProf()}}
@@ -547,7 +548,7 @@ const paid=m=>m.st!=='p';
 const quando=x=>x.c!=null?x.c:(x.u||0);
 // senza saldo del conto: tutto l'incassato meno tutto il pagato
 const haConto=()=>!!(db.conto&&db.conto.d);
-function contoNow(){const c=db.conto;if(!haConto())return db.mov.filter(paid).reduce((a,m)=>a+(m.t==='E'?m.imp:-m.imp),0);return db.mov.filter(m=>paid(m)&&(m.d>c.d||(m.d===c.d&&quando(m)>quando(c)))).reduce((a,m)=>a+(m.t==='E'?m.imp:-m.imp),+c.imp||0)}
+function contoNow(){const c=db.conto;if(!haConto())return r2(db.mov.filter(paid).reduce((a,m)=>a+(m.t==='E'?m.imp:-m.imp),0));return r2(db.mov.filter(m=>paid(m)&&(m.d>c.d||(m.d===c.d&&quando(m)>quando(c)))).reduce((a,m)=>a+(m.t==='E'?m.imp:-m.imp),+c.imp||0))}
 let dueT='U',scadF='',scadTab='list';
 
 // tipo di bolletta (bt): le stesse cartelle di Documenti > Bollette; sp ne conserva il nome se la cartella viene eliminata
@@ -569,7 +570,7 @@ function badge(g,kind){
   return `<div class="badge" style="background:${c[0]};color:${c[1]}"><b>${g}</b><small>giorni</small></div>`;
 }
 const SCOL='#D9534F',ACOL='#2B68B0';
-function dueRow(x,withCal){const g=x.g!=null?x.g:gg(x.d),e=x.t==='E',am=`${e?'+':'−'} ${hideAmt?'•••• €':eur(x.imp)}`,lb=`<span style="color:${e?'#1E8A55':'#D9534F'};font-weight:600">${e?'da incassare':'da pagare'}</span>`;return `<div class="alert" data-mv="${esc(x.id)}">${badge(g,e?'E':'S')}<p>${esc(mvName(x))}<small>${withCal?`<b class="amt ${e?'e':''}" style="color:${e?'var(--green)':'var(--navy)'}">${am}</b> · `:''}${lb} · ${fd(x.d)}</small></p>${withCal?(x.prev?'':`<button class="cal" data-ics="${esc(x.id)}">Calendario</button>`):`<span class="amt ${e?'e':''}">${am}</span>`}</div>`}
+function dueRow(x,withCal){const g=x.g!=null?x.g:gg(x.d),e=x.t==='E',am=`${e?'+':'−'} ${hideAmt?'•••• €':eur(x.imp)}`,lb=`<span style="color:${e?'#1E8A55':'#D9534F'};font-weight:600">${e?'da incassare':'da pagare'}</span>`;return `<div class="alert" data-mv="${esc(x.id)}"${x.prev?` data-pv="${x.d}"`:''}>${badge(g,e?'E':'S')}<p>${esc(mvName(x))}<small>${withCal?`<b class="amt ${e?'e':''}" style="color:${e?'var(--green)':'var(--navy)'}">${am}</b> · `:''}${lb} · ${fd(x.d)}</small></p>${withCal?(x.prev?'':`<button class="cal" data-ics="${esc(x.id)}">Calendario</button>`):`<span class="amt ${e?'e':''}">${am}</span>`}</div>`}
 function itemsOf(d){
   return {
     sc:[...db.scad.filter(s=>s.d===d),...serie(db.scad,d,d)],
@@ -581,14 +582,14 @@ function appRow(a,withDate){
   const meta=[a.ora?`<span>${ico('clock','#5F7089',13)}${esc(a.ora)}</span>`:'',a.luogo?`<span>${ico('pin','#5F7089',13)}${esc(a.luogo)}</span>`:'',withDate?`<span>${fd(a.d)}</span>`:''].join('');
   return `<div class="row" data-ap="${esc(a.id)}"><div class="ic" style="background:${tint(ACOL)}">${ico('event',ACOL)}</div><div class="t">${esc(a.tit)}<div class="meta">${meta}</div>${a.nota?`<small>${esc(a.nota)}</small>`:''}</div><button class="cal" data-ics="${esc(a.id)}">Calendario</button></div>`;
 }
-const movRow=(x,mask)=>{const c=x.t==='E'?ce(x.cat):cu(x.cat),pl=!paid(x),bf=bolTipo(x),ic=bf?[bf.i,bf.c]:[c[1],c[2]];return `<div class="row" data-mv="${esc(x.id)}"><div class="ic" style="background:${tint(ic[1])}">${ico(ic[0],ic[1])}</div><div class="t">${esc(mvName(x))}${pl?`<span class="tag" style="${x.t==='E'?'background:#E3F3EC;color:#1B7A4B':'background:#FDECEC;color:#D9534F'}">${x.t==='E'?'da incassare':'da pagare'}</span>`:''}<small>${c[0]}${spSub(x)}${pl?(x.prev?' · si ripete, '+fd(x.d):(x.t==='E'?' · prevista il ':' · scade il ')+fd(x.d)):''}</small></div><div class="amt ${x.t==='E'?'e':''} ${pl?'pl':''}">${x.t==='E'?'+':'−'} ${(mask?'•••• €':eur(x.imp))}</div></div>`};
+const movRow=(x,mask)=>{const c=x.t==='E'?ce(x.cat):cu(x.cat),pl=!paid(x),bf=bolTipo(x),ic=bf?[bf.i,bf.c]:[c[1],c[2]];return `<div class="row" data-mv="${esc(x.id)}"${x.prev?` data-pv="${x.d}"`:''}><div class="ic" style="background:${tint(ic[1])}">${ico(ic[0],ic[1])}</div><div class="t">${esc(mvName(x))}${pl?`<span class="tag" style="${x.t==='E'?'background:#E3F3EC;color:#1B7A4B':'background:#FDECEC;color:#D9534F'}">${x.t==='E'?'da incassare':'da pagare'}</span>`:''}<small>${c[0]}${spSub(x)}${pl?(x.prev?' · si ripete, '+fd(x.d):(x.t==='E'?' · prevista il ':' · scade il ')+fd(x.d)):''}</small></div><div class="amt ${x.t==='E'?'e':''} ${pl?'pl':''}">${x.t==='E'?'+':'−'} ${(mask?'•••• €':eur(x.imp))}</div></div>`};
 // elenco delle voci dietro a Entrate e Uscite della home: m = mese scelto, g = ultimi 30 giorni; E entrate, U uscite
 let lista=null;
 // f = da saldo di oggi a saldo tra 30 giorni, voce per voce, con il saldo che resta dopo ognuna
 function renderFut(){const eu=v=>hideAmt?'•••• €':(v<0?'−':'')+eur(Math.abs(v)),rosso=v=>v<0&&!hideAmt?' style="color:var(--red)"':'';
   const op=aperte().filter(x=>gg(x.d)<=30).sort((a,b)=>a.d.localeCompare(b.d)),oggi=contoNow();let s=oggi,E=0,U=0;
   const righe=op.map(x=>{const e=x.t==='E',c=e?ce(x.cat):cu(x.cat),bf=bolTipo(x),ic=bf?[bf.i,bf.c]:[c[1],c[2]],g=gg(x.d);if(e){s+=x.imp;E+=x.imp}else{s-=x.imp;U+=x.imp}s=Math.round(s*100)/100;
-    return `<div class="row" data-mv="${esc(x.id)}"><div class="ic" style="background:${tint(ic[1])}">${ico(ic[0],ic[1])}</div><div class="t">${esc(mvName(x))}<small>${g<0?'<span style="color:var(--red)">'+(e?'era prevista il ':'scaduta il ')+fd(x.d)+'</span>':g===0?'oggi':g===1?'domani':fd(x.d)}</small></div><div class="amt ${e?'e':''}" style="text-align:right">${e?'+':'−'} ${hideAmt?'•••• €':eur(x.imp)}<small class="resta">saldo <span${rosso(s)}>${eu(s)}</span></small></div></div>`}).join('');
+    return `<div class="row" data-mv="${esc(x.id)}"${x.prev?` data-pv="${x.d}"`:''}><div class="ic" style="background:${tint(ic[1])}">${ico(ic[0],ic[1])}</div><div class="t">${esc(mvName(x))}<small>${g<0?'<span style="color:var(--red)">'+(e?'era prevista il ':'scaduta il ')+fd(x.d)+'</span>':g===0?'oggi':g===1?'domani':fd(x.d)}</small></div><div class="amt ${e?'e':''}" style="text-align:right">${e?'+':'−'} ${hideAmt?'•••• €':eur(x.imp)}<small class="resta">saldo <span${rosso(s)}>${eu(s)}</span></small></div></div>`}).join('');
   $('lsBody').innerHTML=`<h4>Saldo tra 30 giorni</h4><div class="futr"><span>${haConto()?'Sul conto oggi':'Saldo ad oggi'}</span><b>${eu(oggi)}</b></div>${righe}
     <div class="futr sep"><span>Entrate previste</span><b style="color:var(--green)">+ ${eu(E)}</b></div><div class="futr"><span>Uscite previste</span><b>− ${eu(U)}</b></div>
     <div class="futr tot"><span>Saldo tra 30 giorni</span><b${rosso(s)}>${eu(s)}</b></div>
@@ -598,7 +599,7 @@ const FR='<svg class="fr2" width="18" height="18" viewBox="0 0 24 24" fill="none
 let stM='';
 function renderStorico(){const [,t,k]=lista.split(':'),c=(t==='E'?ce:cu)(k),eu=v=>hideAmt?'•••• €':eur(v),n0=today0(),key=d=>d.getFullYear()*12+d.getMonth(),ora=key(n0),kx=x=>key(pd(x.d));
   // dall'anno mostra quell'anno; altrove tutta la storia, almeno 12 colonne
-  const anno=view==='rep',pag=db.mov.filter(x=>paid(x)&&x.t===t),suoi=pag.filter(x=>x.cat===k),fine=anno?rep.y*12+11:Math.max(ora,...suoi.map(kx)),da=anno?fine-11:Math.min(fine-11,...suoi.map(kx)),tutti=suoi.filter(x=>kx(x)<=fine&&kx(x)>=da),lungo=fine-da>11;
+  const anno=view==='rep'&&rep.y<=n0.getFullYear(),pag=db.mov.filter(x=>paid(x)&&x.t===t),suoi=pag.filter(x=>x.cat===k),fine=anno?rep.y*12+11:Math.max(ora,...suoi.map(kx)),da=anno?fine-11:Math.min(fine-11,...suoi.map(kx)),tutti=suoi.filter(x=>kx(x)<=fine&&kx(x)>=da),lungo=fine-da>11;
   const mesi=[];for(let i=da;i<=fine;i++)mesi.push({i,m:MESI[i%12],y:Math.floor(i/12),v:tutti.filter(x=>kx(x)===i).reduce((a,b)=>a+b.imp,0)});
   const mx=Math.max(1,...mesi.map(m=>m.v)),tot=tutti.reduce((a,b)=>a+b.imp,0);
   // media sui mesi conclusi, dal primo in cui l'app è stata usata
@@ -647,7 +648,7 @@ function torta(id,l,nascondi,vuoto,prev){const by={},U=l.reduce((a,x)=>a+x.imp,0
   const arr=Object.entries(by).sort((a,b)=>b[1]-a[1]);if(!U){$(id).innerHTML=vuoto?`<p class="empty">${vuoto}</p>`:'';return}
   let svg='<svg viewBox="0 0 42 42" width="150" height="150" aria-hidden="true"><circle cx="21" cy="21" r="15.9" fill="none" stroke="#EEF3F3" stroke-width="6"/>',acc=0;
   arr.forEach(([c,v])=>{const p=v/U*100,q=arr.length>1?Math.max(p-.6,0):100;svg+=`<circle cx="21" cy="21" r="15.9" fill="none" stroke="${cu(c)[2]}" stroke-width="6" stroke-dasharray="${q} ${100-q}" stroke-dashoffset="${25-acc}"/>`;acc+=p});
-  svg+=`<text x="21" y="20" text-anchor="middle" font-family="Barlow Condensed" font-weight="600" font-size="6.2" fill="currentColor">${nascondi?'•••• €':eur(U).replace(/,\d\d/,'')}</text><text x="21" y="26" text-anchor="middle" font-family="Barlow" font-size="3.2" fill="#5F6B80">${prev?'da pagare':'uscite'}</text></svg>`;
+  svg+=`<text x="21" y="20" text-anchor="middle" font-family="Barlow Condensed" font-weight="600" font-size="6.2" fill="currentColor">${nascondi?'•••• €':eur(U<1?U:Math.round(r2(U))).replace(',00','')}</text><text x="21" y="26" text-anchor="middle" font-family="Barlow" font-size="3.2" fill="#5F6B80">${prev?'da pagare':'uscite'}</text></svg>`;
   const altre=arr.length-max>1?arr.length-max:0,vis=altre&&!tortaTutte[id]?arr.slice(0,max):arr,pc=v=>Math.round(v/U*100)+'%';
   $(id).innerHTML=svg+'<div class="legend">'+vis.map(([c,v])=>{const st=!prev||db.mov.some(x=>paid(x)&&x.t==='U'&&x.cat===c);return `<div${st?` class="tap" data-list="c:U:${c}" role="button" tabindex="0"`:''}><span class="lic" style="background:${tint(cu(c)[2])}">${ico(cu(c)[1],cu(c)[2],15)}</span><span class="cnm">${cu(c)[0]}${st?FR:''}${mini?`<small>${cifra(v)} · ${pc(v)}</small>`:''}</span>${mini?'':`<em>${cifra(v)}</em><span class="pc">${pc(v)}</span>`}</div>`}).join('')+(altre?`<button class="lnk" style="padding:6px 0;text-align:left">${tortaTutte[id]?'Mostra meno':`Vedi altre ${altre}`}</button>`:'')+'</div>';
   if(altre)$(id).querySelector('.lnk').onclick=()=>{tortaTutte[id]=!tortaTutte[id];torta(id,l,nascondi,vuoto,prev)}}
@@ -655,11 +656,11 @@ function render(){renderLista();
   const y=cur.getFullYear(),mo=cur.getMonth();
   {const o=new Date();$('oggi').textContent=o.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).replace(/\./g,'')}$('cnM').textContent=MESI[mo][0].toUpperCase()+MESI[mo].slice(1)+' '+y;$('hnM').textContent=MESI[mo][0].toUpperCase()+MESI[mo].slice(1,3)+' '+y;[0,1,2].forEach(i=>document.body.classList.toggle('tono'+i,mo%3===i));
   const msAll=db.mov.filter(x=>inMonth(x,y,mo)),ms=msAll.filter(paid),msV=[...msAll,...ripetute(daFare(),y,mo)]; // msV: anche le voci che si ripetono nel mese
-  const E=ms.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0),U=ms.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0);
+  const E=r2(ms.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0)),U=r2(ms.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0));
   if(view==='scad'){
     const F=scadTab==='list'?scadF:'',nE=F==='E',qui=x=>scadTab==='list'||inMonth(x,y,mo),ns=(nE?0:db.scad.filter(qui).length)+(scadTab==='list'?aperte():[...daFare().filter(qui),...ripetute(daFare(),y,mo)]).filter(x=>inF(x.t==='E',F)).length+(scadTab==='list'?0:ripetute(db.scad,y,mo).length); // l'elenco conta tutto quello che mostra, il calendario il mese
-    $('saldoLbl').textContent=nE?'Entrate da incassare':F?(db.scad.length?'Uscite e scadenze':'Uscite da pagare'):scadTab==='list'?'Tutte le scadenze':'Scadenze di '+MESI[mo];document.querySelectorAll('#scadF button').forEach(b=>{const on=b.dataset.f===scadF;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
-    $('saldo').innerHTML=`${ns}<span>${nE?(ns===1?'entrata':'entrate'):F&&!db.scad.length?(ns===1?'uscita':'uscite'):ns===1?'scadenza':'scadenze'}</span>`;
+    $('saldoLbl').textContent=nE?'Entrate da incassare':F?(db.scad.length?'Uscite e scadenze':'Uscite da pagare'):scadTab==='list'?'Entrate, uscite e scadenze':'Calendario di '+MESI[mo];document.querySelectorAll('#scadF button').forEach(b=>{const on=b.dataset.f===scadF;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+    $('saldo').innerHTML=`${ns}<span>${nE?(ns===1?'entrata':'entrate'):F&&!db.scad.length?(ns===1?'uscita':'uscite'):F?(ns===1?'scadenza':'scadenze'):ns===1?'voce':'voci'}</span>`;
     document.querySelectorAll('#scadSeg button').forEach(b=>b.classList.toggle('on',b.dataset.k===scadTab));$('scadListPane').hidden=scadTab!=='list';$('scadCalPane').hidden=scadTab!=='cal';
   }else if(view==='mov'){const n=msV.length;$('mnM').textContent=MESI[mo][0].toUpperCase()+MESI[mo].slice(1)+' '+y;$('mnN').textContent=n+(n===1?' movimento':' movimenti');const o=new Date(),via=o.getMonth()!==mo||o.getFullYear()!==y;$('mnO').hidden=!via;$('mnO').textContent='Torna a '+MESI[o.getMonth()]
   }else{$('saldoLbl').textContent='Saldo di '+MESI[mo];$('saldo').textContent=(E-U>=0?'+':'')+eur(E-U)}
@@ -668,7 +669,7 @@ function render(){renderLista();
    if(home){const v=contoNow();$('saldoLbl').innerHTML=has?'Sul conto oggi <button class="cupd" id="cUpd">aggiorna</button>':'Saldo ad oggi';{const t=(v<0?'−':'')+eur(Math.abs(v));$('saldo').textContent=t;$('saldo').className=t.length<9?'gr':t.length<11?'me':''}
      // in arrivo: le voci da pagare/incassare ancora aperte (tutte, non solo del mese), così si vede dove arriverà il conto
      const op=aperte().filter(x=>gg(x.d)<=30),oE=op.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0),oU=op.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0);
-     $('saldoFut').hidden=!op.length&&!db.mov.length&&!has;$('saldoFut').innerHTML=`<small>Saldo tra 30&nbsp;gg&nbsp;›</small><b class="pv">${(v+oE-oU<0?'−':'')+eur(Math.abs(v+oE-oU))}</b>`;
+     $('saldoFut').hidden=!op.length&&!db.mov.length&&!has;$('saldoFut').innerHTML=`<small>Saldo tra 30&nbsp;gg&nbsp;›</small><b class="pv">${(r2(v+oE-oU)<0?'−':'')+eur(Math.abs(v+oE-oU))}</b>`;
      if(has)$('cUpd').onclick=e=>{e.stopPropagation();contoSheet()};else{$('saldoConto').innerHTML='<u>+ Inserisci il saldo del conto</u>';$('saldoConto').onclick=contoSheet}}
    else{$('saldo').className='';$('saldoFut').hidden=true}}
   // da pagare / da incassare
@@ -681,7 +682,7 @@ function render(){renderLista();
   // nella home le spese di sempre, in Movimenti solo quelle del mese
   const spese=db.mov.filter(x=>paid(x)&&x.t==='U');torta('donut',spese,hideAmt,'Ancora nessuna uscita.');
   $('donutHint').hidden=!spese.length;const prima=spese.reduce((a,x)=>!a||x.d<a?x.d:a,'');$('dvM').textContent=prima?'da '+MESI[pd(prima).getMonth()]+' '+pd(prima).getFullYear():'';
-  {const fut=new Date(y,mo,1)>new Date(),l=(fut?msV:ms).filter(x=>x.t==='U');$('movT').hidden=!l.length;$('movTm').textContent=(fut?'Spese previste di ':'Spese di ')+MESI[mo];torta('donutM',l,false,'',fut)} // mese futuro: quello che c'è da pagare
+  {const fut=new Date(y,mo,1)>new Date(),l=(fut?msV:ms).filter(x=>x.t==='U');$('movT').hidden=!l.length;$('movTm').textContent=(fut?'Spese previste di ':'Spese di ')+MESI[mo];torta('donutM',l,hideAmt,'',fut)} // mese futuro: quello che c'è da pagare
   {const d30=iso(new Date(Date.now()-30*864e5)),oggi=iso(new Date()),tot=t=>db.mov.filter(m=>paid(m)&&m.t===t&&m.d>d30&&m.d<=oggi).reduce((a,m)=>a+m.imp,0);{const v=tot('E');$('k30E').textContent=(v?'+':'')+eur(v)};{const v=tot('U');$('k30U').textContent=(v?'−':'')+eur(v)}}
   // barre
   const ser=[];const og=today0();for(let i=5;i>=0;i--){const d=new Date(og.getFullYear(),og.getMonth()-i,1),l=db.mov.filter(x=>paid(x)&&inMonth(x,d.getFullYear(),d.getMonth()));ser.push({k:d.getFullYear()+'-'+d.getMonth(),n:MESI[d.getMonth()]+' '+d.getFullYear(),m:MESI[d.getMonth()].slice(0,3),e:l.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0),u:l.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0)})}
@@ -702,7 +703,7 @@ function render(){renderLista();
   $('scadlist').innerHTML=[...(scadF==='E'?[]:sc).map(s=>({...s,k:'S'})),...pm.filter(m=>inF(m.t==='E',scadF)).map(m=>({...m,k:'M'}))].sort((a,b)=>a.g-b.g).map(s=>s.k==='M'?dueRow(s,true):`<div class="alert" data-sc="${esc(s.id)}">${badge(s.g,'S')}<p>${esc(s.tit)}<small>${fd(s.d)}${+s.ant?' · avviso '+s.ant+' gg prima':''}</small></p><button class="cal" data-ics="${esc(s.id)}">Calendario</button></div>`).join('')||`<p class="empty">${scadF==='E'?'Nessuna entrata da incassare.':sc.length+pm.length?'Nessuna scadenza in arrivo.':'Aggiungi la prima scadenza con il tasto +.'}</p>`;
   // movimenti
   const groups={};msV.sort((a,b)=>b.d.localeCompare(a.d)).forEach(x=>(groups[x.d]=groups[x.d]||[]).push(x));
-  $('movlist').innerHTML=Object.entries(groups).map(([d,l])=>`<p class="day">${pd(d).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}</p><div class="card" style="margin-bottom:6px;padding:4px 16px">`+l.map(x=>movRow(x)).join('')+'</div>').join('')||'<div class="card"><p class="empty">Nessun movimento in questo mese.</p></div>';
+  $('movlist').innerHTML=Object.entries(groups).map(([d,l])=>`<p class="day">${pd(d).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}</p><div class="card" style="margin-bottom:6px;padding:4px 16px">`+l.map(x=>movRow(x,hideAmt)).join('')+'</div>').join('')||'<div class="card"><p class="empty">Nessun movimento in questo mese.</p></div>';
   // agenda: griglia
   const first=new Date(y,mo,1),lead=(first.getDay()+6)%7,nd=new Date(y,mo+1,0).getDate(),tIso=iso(new Date());
   let g='';for(let i=0;i<lead;i++)g+='<div class="dc blank"></div>';
@@ -717,8 +718,8 @@ function render(){renderLista();
   let body='';
   body+=it.sc.map(s=>`<div class="row" data-sc="${esc(s.id)}"><div class="ic" style="background:${tint(SCOL)}">${ico(cs(s.cat)[1],SCOL)}</div><div class="t">${esc(s.tit)}<small>Scadenza · ${cs(s.cat)[0]}${s.prev?' · si ripete':''}</small></div>${s.prev?'':`<button class="cal" data-ics="${esc(s.id)}">Calendario</button>`}</div>`).join('');
   const out=it.mv.filter(m=>m.t==='U'&&paid(m));
-  body+=it.mv.map(x=>movRow(x)).join('');
-  if(out.length>1)body+=`<div class="row"><div class="t"><small>Totale spese del giorno</small></div><div class="amt">− ${eur(out.reduce((a,b)=>a+b.imp,0))}</div></div>`;
+  body+=it.mv.map(x=>movRow(x,hideAmt)).join('');
+  if(out.length>1)body+=`<div class="row"><div class="t"><small>Totale spese del giorno</small></div><div class="amt">− ${hideAmt?'•••• €':eur(out.reduce((a,b)=>a+b.imp,0))}</div></div>`;
   $('dayCard').innerHTML=`<h3><span>${dl} <span style="font:500 13px Barlow,system-ui,sans-serif;color:var(--muted)">${when}</span></span><button class="addday" id="addDay">${ico('plus','currentColor',14)}Scadenza</button></h3>`+(body||'<p class="empty">Niente in questo giorno.</p>');
 }
 // navigazione
@@ -761,7 +762,7 @@ function nextOcc(x,base){if(!x.rip)return null;const ser=x.ser||x.id,gr=giornoOr
   const n={id,u:Date.now(),t:x.t,imp:x.imp,cat:x.cat,n:x.n,sp:x.sp||'',d,st:'p',ant:x.ant!=null?x.ant:0,rip:x.rip,ser};if(gr)n.gr=gr;if(x.auto)n.auto=true;if(x.bt)n.bt=x.bt;db.mov.push(n);
   delete x.rip;delete x.auto;x.ser=ser;return n}
 // segna pagata (a mano o in automatico) e, se si ripete, prepara la prossima
-function markPaid(x,d){const due=x.d;x.sc=due;x.d=d;delete x.st;delete x.ant;x.u=x.c=Date.now();return nextOcc(x,due)}
+function markPaid(x,d){const due=x.d;x.sc=due;x.d=d;delete x.st;delete x.ant;delete x.na;x.u=x.c=Date.now();const nx=nextOcc(x,due);delete x.auto;return nx}
 // addebiti automatici arrivati alla data e scadenze ricorrenti passate
 function runAuto(){if(db.demo)return 0;const oggi=iso(new Date());let n=0;
   for(let k=0;k<24;k++){const due=db.mov.filter(m=>m.st==='p'&&m.auto&&m.d<=oggi);if(!due.length)break;due.forEach(m=>{markPaid(m,m.d);n++})}
@@ -803,7 +804,7 @@ function closeSheet(){$('sheet').classList.remove('on');setTimeout(()=>$('bg').s
 $('fab').onclick=()=>view==='doc'?(docTab==='bol'?openBolForm(null,bolFolder):openDocForm()):openSheet();$('bg').onclick=closeSheet;
 document.addEventListener('click',e=>{if(e.target.closest('#addDay'))openSheet('S')});
 // sostituisce (modifica) o aggiunge
-function put(arr,o){const i=editId?arr.findIndex(x=>x.id===editId):-1;if(i>=0){const old=arr[i],n={...old,...o,id:old.id,u:Date.now()};if(arr===db.mov)n.c=old.st==='p'&&o.st!=='p'?n.u:quando(old);if(o.d!==old.d)delete n.gr;arr[i]=n;return null}const id=uid(),u=Date.now(),n={...o,id,u};if(arr===db.mov)n.c=u;arr.push(n);return id}
+function put(arr,o){const i=editId?arr.findIndex(x=>x.id===editId):-1;if(i>=0){const old=arr[i],n={...old,...o,id:old.id,u:Date.now()};if(arr===db.mov)n.c=old.st==='p'&&o.st!=='p'?n.u:quando(old);if(o.d!==old.d){delete n.gr;delete n.na}arr[i]=n;return null}const id=uid(),u=Date.now(),n={...o,id,u};if(arr===db.mov)n.c=u;arr.push(n);return id}
 $('save').onclick=()=>{
   let nuovo=null,msg='';const wasEdit=!!editId;
   if(tipo==='S'){if(!$('sTit').value.trim()||!$('sData').value){toast('Scrivi cosa scade e la data');return}nuovo=put(db.scad,{tit:$('sTit').value.trim(),cat:scat,d:$('sData').value,ant:+$('sAnt').value,rip:getRip('s')});{const x=db.scad.find(y=>y.id===(nuovo||editId));if(x&&!x.rip)delete x.rip}msg=+$('sAnt').value?'Scadenza salvata. Vuoi il promemoria?':''}
@@ -825,21 +826,21 @@ function snack(t,id){$('snackTxt').textContent=t;$('snackBtn').dataset.ics=id;$(
 $('snackBtn').addEventListener('click',()=>setTimeout(()=>$('snack').classList.remove('on'),300));
 // dettaglio di movimento, scadenza o impegno
 document.addEventListener('click',e=>{if(e.target.closest('[data-ics],button.addday,a'))return;const r=e.target.closest('[data-mv],[data-sc],[data-ap]');if(!r||(r.closest('.sheet')&&!r.closest('#sheetL')))return;
-  if(r.dataset.mv)openMv(r.dataset.mv);else if(r.dataset.sc)openSc(r.dataset.sc);else openAp(r.dataset.ap)});
+  if(r.dataset.mv)openMv(r.dataset.mv,r.dataset.pv);else if(r.dataset.sc)openSc(r.dataset.sc);else openAp(r.dataset.ap)});
 const btn2=(a,b)=>`<div class="two" style="margin-top:14px">${a}${b}</div>`;
 const B_EDIT='<button class="save" id="mvEdit">Modifica</button>',B_DEL='<button class="save" id="mvDel" style="background:#FDECEC;color:var(--red)">Elimina</button>';
-function delItem(arr,id,what){ask('Eliminare '+what+'?','Verrà cancellato anche dagli altri dispositivi collegati.'+(arr==='mov'&&(db.bol||[]).some(b=>b.mv===id)?' La bolletta resta nella sua cartella.':''),'Elimina',()=>{const now=Date.now();db[arr]=db[arr].filter(x=>x.id!==id);if(arr==='mov')(db.bol||[]).forEach(b=>{if(b.mv===id){b.mv=null;b.u=now}});db.del=[...(db.del||[]),{id,u:now}];store();render();toast('Eliminato')},true)}
+function delItem(arr,id,what){ask('Eliminare '+what+'?','Verrà cancellato anche dagli altri dispositivi collegati.'+(arr==='mov'&&(db.bol||[]).some(b=>b.mv===id)?' La bolletta resta nella sua cartella.':'')+((db[arr].find(x=>x.id===id)||{}).rip?' Si ripete: spariscono anche le prossime volte.':''),'Elimina',()=>{const now=Date.now();db[arr]=db[arr].filter(x=>x.id!==id);if(arr==='mov')(db.bol||[]).forEach(b=>{if(b.mv===id){b.mv=null;b.u=now}});db.del=[...(db.del||[]),{id,u:now}];store();render();toast('Eliminato')},true)}
 function bindEdit(k,id,arr,what){$('mvEdit').onclick=()=>{closeSh('M');setTimeout(()=>editItem(k,id),260)};$('mvDel').onclick=()=>{closeSh('M');delItem(arr,id,what)}}
-function openMv(id){const m=db.mov.find(x=>x.id===id);if(!m)return;const e=m.t==='E',c=e?ce(m.cat):cu(m.cat),pl=!paid(m),g=gg(m.d);
-  const when=pl?(g<0?`<b style="color:var(--red)">${e?'Era prevista':'Scaduta'} il ${fd(m.d)}</b>`:`${e?'Da incassare':'Da pagare'} entro il ${fd(m.d)}`):`${e?'Incassata':'Pagata'} il ${fd(m.d)}${m.sc&&m.sc!==m.d?` · ${e?'era prevista':'scadeva'} il ${fd(m.sc)}`:''}`;
+function openMv(id,pv){const m=db.mov.find(x=>x.id===id);if(!m)return;const e=m.t==='E',c=e?ce(m.cat):cu(m.cat),pl=!paid(m),g=gg(m.d);
+  const when=pl?(g<0?`<b style="color:var(--red)">${e?'Era prevista':'Scaduta'} il ${fd(m.d)}</b>`:`${e?'Prevista il':'Da pagare entro il'} ${fd(m.d)}`):`${e?'Incassata':'Pagata'} il ${fd(m.d)}${m.sc&&m.sc!==m.d?` · ${e?'era prevista':'scadeva'} il ${fd(m.sc)}`:''}`;
   $('mvBody').innerHTML=`<h4>${esc(mvName(m))}</h4><p class="dvsub">${c[0]}${spSub(m)}</p><p class="mvbig ${e?'e':''}">${e?'+':'−'} ${hideAmt?'•••• €':eur(m.imp)}</p><p class="dvval">${when}</p>${m.rip||m.auto?`<p class="dvval" style="color:var(--muted)">${m.rip?'Si ripete '+ripTxt(m.rip):''}${m.rip&&m.auto?' · ':''}${m.auto?(e?'accredito automatico':'addebito automatico'):''}</p>`:''}
-   ${pl?`<div class="paybox"><label for="mvPayD">${e?'Incassata il':'Pagata il'}</label><input class="field" type="date" id="mvPayD" value="${iso(new Date())}" max="${iso(new Date())}"><button class="save" id="mvPay" style="margin-top:4px">${e?'Segna come incassata':'Segna come pagata'}</button></div><button class="lnk" data-ics="${esc(m.id)}" style="width:100%">Aggiungi promemoria al calendario</button>`
+   ${pv?`<p class="hint"><span>Hai toccato quella del <b>${fd(pv)}</b>. Prima c'è questa: quando la segni ${e?'incassata':'pagata'}, arriva la successiva.</span></p>`:''}${pl?`<div class="paybox"><label for="mvPayD">${e?'Incassata il':'Pagata il'}</label><input class="field" type="date" id="mvPayD" value="${iso(new Date())}" max="${iso(new Date())}"><button class="save" id="mvPay" style="margin-top:4px">${e?'Segna come incassata':'Segna come pagata'}</button></div><button class="lnk" data-ics="${esc(m.id)}" style="width:100%">Aggiungi promemoria al calendario</button>`
        :(m.sc?`<button class="lnk" id="mvUnpay" style="width:100%">Rimetti ${e?'da incassare':'da pagare'}</button>`:'')}
    ${(db.bol||[]).some(b=>b.mv===id)?`<button class="lnk" id="mvBol" style="width:100%">Apri la bolletta</button>`:''}
    ${btn2(B_EDIT,B_DEL)}`;
   if($('mvBol'))$('mvBol').onclick=()=>{const b=db.bol.find(x=>x.mv===id);closeSh('M');docTab='bol';bolFolder=b.c;go('doc');setTimeout(()=>openBol(b.id),280)};
   if($('mvPay'))$('mvPay').onclick=()=>{const d=$('mvPayD').value||iso(new Date());if(futuro(d)){toast(e?'La data di incasso non può essere nel futuro':'La data di pagamento non può essere nel futuro');return}const x=db.mov.find(y=>y.id===id);if(!x)return;const nx=markPaid(x,d);store();closeSh('M');render();toast((e?'Segnata come incassata':'Segnata come pagata')+(nx?`: la prossima è il ${fd(nx.d)}`:''))};
-  if($('mvUnpay'))$('mvUnpay').onclick=()=>{const x=db.mov.find(y=>y.id===id);if(!x)return;x.d=x.sc;delete x.sc;x.st='p';x.ant=x.ant||3;x.u=Date.now();store();closeSh('M');render();toast(e?'Di nuovo da incassare':'Di nuovo da pagare')};
+  if($('mvUnpay'))$('mvUnpay').onclick=()=>{const x=db.mov.find(y=>y.id===id);if(!x)return;x.d=x.sc;delete x.sc;delete x.auto;x.st='p';x.ant=x.ant||0;x.u=Date.now();store();closeSh('M');render();toast(e?'Di nuovo da incassare':'Di nuovo da pagare')};
   bindEdit('mv',id,'mov','il movimento');openSh('M')}
 function openSc(id){const s=db.scad.find(x=>x.id===id);if(!s)return;
   $('mvBody').innerHTML=`<h4>${esc(s.tit)}</h4><p class="dvsub">Scadenza · ${cs(s.cat)[0]}</p><p class="dvval">Scade il ${fd(s.d)}${+s.ant?' · avviso '+s.ant+' giorni prima':''}</p>${s.rip?`<p class="dvval" style="color:var(--muted)">Si ripete ${ripTxt(s.rip)}</p>`:''}<button class="lnk" data-ics="${esc(s.id)}" style="width:100%">Aggiungi promemoria al calendario</button>`+(s.doc?`<button class="save" id="mvDoc" style="margin-top:14px">Apri il documento</button>`:btn2(B_EDIT,B_DEL));
@@ -877,7 +878,7 @@ function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');cl
 let rep={y:new Date().getFullYear()};
 // il tuo anno: entrate, uscite e quanto è rimasto, poi mese per mese e per categoria
 function renderRep(){
-  const y=rep.y,oy=new Date().getFullYear(),eu=v=>hideAmt?'•••• €':eur(v),sg=v=>hideAmt?'•••• €':(v<0?'−':'+')+eur(Math.abs(v)),somma=(l,t)=>l.filter(x=>x.t===t).reduce((a,x)=>a+x.imp,0);
+  const y=rep.y,oy=new Date().getFullYear(),eu=v=>hideAmt?'•••• €':eur(v),sg=v=>hideAmt?'•••• €':(v<0?'−':'+')+eur(Math.abs(v)),somma=(l,t)=>r2(l.filter(x=>x.t===t).reduce((a,x)=>a+x.imp,0));
   const ms=db.mov.filter(x=>paid(x)&&pd(x.d).getFullYear()===y),E=somma(ms,'E'),U=somma(ms,'U');
   // anno non ancora iniziato: torta e mesi mostrano quello che è previsto, come in Movimenti
   const aE=inArrivoAnno('E',y),aU=inArrivoAnno('U',y),fut=y>oy,vis=fut?[...ms,...aE,...aU]:ms,nm=ms.length+aE.length+aU.length;
@@ -894,7 +895,7 @@ let hideAmt=false;try{hideAmt=localStorage.getItem('casainordine.nascondi')==='1
 function applyHide(){$('eye').hidden=view==='scad'||view==='doc'||view==='mov';$('eyeIc').innerHTML=hideAmt?'<path d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.9 8.3 2 12 2 12s3.5 7 10 7c1.9 0 3.5-.6 4.9-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>':'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';$('eye').setAttribute('aria-label',hideAmt?'Mostra gli importi':'Nascondi gli importi');$('eye').setAttribute('aria-pressed',hideAmt);
   if(!hideAmt)return;const dots='•••••• €';if(view!=='scad'&&view!=='doc'&&view!=='mov'&&view!=='rep')$('saldo').textContent=dots;['kE','kU'].forEach(k=>$(k).textContent='•••• €');document.querySelectorAll('#kS,#saldoPrev .pv,#saldoFut .pv,#k30E,#k30U,#dueBody .dk').forEach(e=>e.textContent='•••• €');}
 $('eye').onclick=()=>{hideAmt=!hideAmt;try{localStorage.setItem('casainordine.nascondi',hideAmt?'1':'0')}catch(e){}render()};
-const _render=render;render=function(){if(normFut()+runAuto())setTimeout(store,0);clearTimeout(render.ad);render.ad=setTimeout(()=>{try{askDue()}catch(e){}},700);try{maybeInst()}catch(e){}if(!db.doc)db.doc=[];$('demoCard').hidden=!db.demo;$('syncCard').hidden=true;const needs=!!(prof&&prof.mode==='google'&&(syncState==='auth'||syncState==='perm'));$('syncStrip').hidden=!needs;document.body.classList.toggle('strip',needs);if(needs)$('syncStripTxt').textContent=syncState==='perm'?'Manca il permesso su Google Drive: tocca per riprovare':'Tocca per sincronizzare con Google Drive';_render();renderAcct();if(view==='rep')renderRep();try{document.body.classList.toggle('sec-bol',view==='doc'&&docTab==='bol')}catch(e){}if(view==='doc'){if(!db.bol)db.bol=[];if(!db.cart)db.cart=[];document.querySelectorAll('#docSeg button').forEach(b=>b.classList.toggle('on',b.dataset.k===docTab));$('docPane').hidden=docTab!=='doc';$('bolPane').hidden=docTab!=='bol';
+const _render=render;render=function(){completa();if(normFut()+runAuto())setTimeout(store,0);clearTimeout(render.ad);render.ad=setTimeout(()=>{try{askDue()}catch(e){}},700);try{maybeInst()}catch(e){}if(!db.doc)db.doc=[];$('demoCard').hidden=!db.demo;$('syncCard').hidden=true;const needs=!!(prof&&prof.mode==='google'&&(syncState==='auth'||syncState==='perm'));$('syncStrip').hidden=!needs;document.body.classList.toggle('strip',needs);if(needs)$('syncStripTxt').textContent=syncState==='perm'?'Manca il permesso su Google Drive: tocca per riprovare':'Tocca per sincronizzare con Google Drive';_render();renderAcct();if(view==='rep')renderRep();try{document.body.classList.toggle('sec-bol',view==='doc'&&docTab==='bol')}catch(e){}if(view==='doc'){if(!db.bol)db.bol=[];if(!db.cart)db.cart=[];document.querySelectorAll('#docSeg button').forEach(b=>b.classList.toggle('on',b.dataset.k===docTab));$('docPane').hidden=docTab!=='doc';$('bolPane').hidden=docTab!=='bol';
   if(docTab==='bol'){$('saldoLbl').textContent='Bollette di casa';const n=db.bol.length;$('saldo').innerHTML=n+'<span>'+(n===1?'bolletta':'bollette')+'</span>';$('fab').hidden=false;renderBol()}
   else{$('saldoLbl').textContent='Documenti di famiglia';const n=db.doc.length;$('saldo').innerHTML=n+'<span>'+(n===1?'documento':'documenti')+'</span>';renderDoc()}}applyHide()};
 function fresh(){const now=Date.now(),old=db.demo?[]:[...db.mov,...db.scad,...db.app,...(db.doc||[]),...(db.bol||[]),...(db.cart||[])].map(x=>({id:x.id,u:now}));bClear().catch(()=>{});bolFolder=null;db={mov:[],scad:[],app:[],doc:[],bol:[],cart:[],vault:{u:now,off:true},del:[...(db.demo?[]:db.del||[]),...old]};vKey=null;docCache.clear();vClear().catch(()=>{});store();cur=new Date();cur.setDate(1);sel=iso(new Date());go('home')}
@@ -915,7 +916,7 @@ $('impFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new Fil
   if(d.conto&&!(okD(d.conto.d)&&okN(d.conto.imp)))d.conto=null;
   const conG=prof&&prof.mode==='google';
   closeMenu();ask('Ripristinare il backup?',(conG?'I dati del file verranno uniti a quelli già salvati sul tuo Google Drive.':'I dati di questo dispositivo verranno sostituiti con quelli del file scelto.')+(scarti?(scarti===1?' Una voce del file è incompleta e verrà saltata.':' '+scarti+' voci del file sono incomplete e verranno saltate.'):''),'Ripristina',async()=>{const n=Date.now();db={mov:d.mov,scad:d.scad,app:Array.isArray(d.app)?d.app:[],doc:Array.isArray(d.doc)?d.doc:[],bol:Array.isArray(d.bol)?d.bol:[],cart:Array.isArray(d.cart)?d.cart:[],conto:d.conto&&d.conto.d?{...d.conto,c:quando(d.conto),u:n}:null,del:[],vault:d.vault&&d.vault.salt?{...d.vault,u:n}:{u:n,off:true}};db.mov.forEach(x=>{x.c=quando(x)});['mov','scad','app','doc','bol','cart'].forEach(k=>db[k].forEach(x=>x.u=n));
-    vKey=null;docCache.clear();try{await vClear();for(const r of (Array.isArray(d.archivio)?d.archivio:[]))if(r&&r.id)await vPut({...r,u:n})}catch(e){}try{await bClear();for(const r of (Array.isArray(d.bollette)?d.bollette:[]))if(r&&r.id)await bPut({...r,u:n})}catch(e){}bolFolder=null;store();go('home');toast('Backup ripristinato')})}
+    if(prof&&prof.mode==='esempio'){prof={mode:'ospite'};saveProf()}vKey=null;docCache.clear();try{await vClear();for(const r of (Array.isArray(d.archivio)?d.archivio:[]))if(r&&r.id)await vPut({...r,u:n})}catch(e){}try{await bClear();for(const r of (Array.isArray(d.bollette)?d.bollette:[]))if(r&&r.id)await bPut({...r,u:n})}catch(e){}bolFolder=null;store();go('home');toast('Backup ripristinato')})}
   catch(_){toast('Questo file non è un backup valido')}$('impFile').value=''};r.readAsText(f)};
 $('mDel').onclick=()=>{closeMenu();const g=prof&&prof.mode==='google';
   ask('Ricominciare da zero?','Verranno cancellati tutti i movimenti, le scadenze, gli impegni e i documenti'+(g?', anche dal tuo Google Drive e dagli altri dispositivi collegati':' su questo dispositivo')+'. Poi torni alla schermata iniziale e scegli di nuovo come usare l\'app.','Continua',()=>setTimeout(()=>
@@ -1245,12 +1246,12 @@ const bolTitle=b=>b.per||(b.scad?'Scad. '+pd(b.scad).toLocaleDateString('it-IT',
 function renderBol(){const el=$('bolList');if(!el)return;const all=db.bol||[];
   if(!bolFolder){
     el.innerHTML=`<div class="fgrid">${folders().map(f=>{const l=all.filter(b=>b.c===f.k).sort((a,b)=>(b.scad||'').localeCompare(a.scad||''));const last=l[0];
-      return `<button class="fcard" data-fold="${esc(f.k)}"><span class="ic" style="background:${tint(f.c)}">${ico(f.i,f.c)}</span><b>${esc(f.n)}</b><small>${l.length?l.length+' '+(l.length===1?'bolletta':'bollette')+(last?` · ultima <span style="white-space:nowrap">${eur(last.imp)}</span>`:''):'Vuota'}</small></button>`}).join('')}<button class="fcard new" id="fNew">${ico('plus','currentColor',22)}Nuova cartella</button></div>`;
+      return `<button class="fcard" data-fold="${esc(f.k)}"><span class="ic" style="background:${tint(f.c)}">${ico(f.i,f.c)}</span><b>${esc(f.n)}</b><small>${l.length?l.length+' '+(l.length===1?'bolletta':'bollette')+(last?` · ultima <span style="white-space:nowrap">${hideAmt?'•••• €':eur(last.imp)}</span>`:''):'Vuota'}</small></button>`}).join('')}<button class="fcard new" id="fNew">${ico('plus','currentColor',22)}Nuova cartella</button></div>`;
     el.querySelectorAll('[data-fold]').forEach(b=>b.onclick=()=>{bolFolder=b.dataset.fold;render();scrollTo(0,0)});$('fNew').onclick=newFolder;return}
   const f=fOf(bolFolder),l=all.filter(b=>b.c===bolFolder).sort((a,b)=>(b.scad||'').localeCompare(a.scad||'')||(b.u||0)-(a.u||0));
   el.innerHTML=`<div class="fhead"><button class="pill" id="fBack">‹ Cartelle</button><h3></h3>${f.own?'<button class="pill" id="fRen">Rinomina</button>':''}</div>
    <div class="card" style="padding:4px 16px"><p class="day" style="margin-top:12px;display:flex;align-items:center;gap:8px"><span class="ic" style="background:${tint(f.c)};width:28px;height:28px">${ico(f.i,f.c,16)}</span>${esc(f.n)}</p>
-   ${l.map(b=>{const st=bolState(b);return `<button class="row docrow" data-bol="${esc(b.id)}"><div class="t">${esc(bolTitle(b))}${b.f?` <span style="color:var(--muted);vertical-align:-2px">${ico('clip','currentColor',14)}</span>`:''}<small style="color:${st[1]}">${st[0]}${b.n?' <span style="color:var(--muted)">· '+esc(b.n)+'</span>':''}</small></div><div class="amt">${eur(b.imp)}</div></button>`}).join('')||'<p class="empty">Nessuna bolletta in questa cartella. Tocca <b>+</b> per aggiungerne una.</p>'}</div>
+   ${l.map(b=>{const st=bolState(b);return `<button class="row docrow" data-bol="${esc(b.id)}"><div class="t">${esc(bolTitle(b))}${b.f?` <span style="color:var(--muted);vertical-align:-2px">${ico('clip','currentColor',14)}</span>`:''}<small style="color:${st[1]}">${st[0]}${b.n?' <span style="color:var(--muted)">· '+esc(b.n)+'</span>':''}</small></div><div class="amt">${hideAmt?'•••• €':eur(b.imp)}</div></button>`}).join('')||'<p class="empty">Nessuna bolletta in questa cartella. Tocca <b>+</b> per aggiungerne una.</p>'}</div>
    ${f.own&&!l.length?'<button class="lnk" id="fDel" style="width:100%;color:var(--red)">Elimina la cartella</button>':''}`;
   $('fBack').onclick=()=>{bolFolder=null;render();scrollTo(0,0)};
   el.querySelectorAll('[data-bol]').forEach(b=>b.onclick=()=>openBol(b.dataset.bol));
@@ -1296,7 +1297,7 @@ $('bSave').onclick=async()=>{if(!db.bol)db.bol=[];if(!db.cart)db.cart=[];
   let mv=old?old.mv:null;const mName=f.n+(per?' '+per:'');
   if(withMov){let m=mv?db.mov.find(x=>x.id===mv):null;const base={t:'U',imp,cat:'bollette',n:mName,sp:f.n,bt:bForm.c};
     if(st==='p'){Object.assign(base,{st:'p',d:scad,ant:+$('bAnt').value})}else{Object.assign(base,{d:$('bPay').value||iso(new Date())});if(scad)base.sc=scad}
-    if(m){const keep={id:m.id,c:paid(m)&&st==='ok'?quando(m):now};for(const k of Object.keys(m))delete m[k];Object.assign(m,base,keep,{u:now})}else{mv=uid();db.mov.push({...base,id:mv,u:now,c:now})}}
+    if(m){const keep={id:m.id,c:paid(m)&&st==='ok'?quando(m):now},due=m.d,era=paid(m);['rip','auto','ser','gr'].forEach(k=>{if(m[k]!==undefined&&!(k==='gr'&&st==='p'&&scad!==due))keep[k]=m[k]});if(era&&m.sc&&!base.sc&&st==='ok')keep.sc=m.sc;for(const k of Object.keys(m))delete m[k];Object.assign(m,base,keep,{u:now});if(st==='ok'){if(m.rip)nextOcc(m,due);delete m.auto}}else{mv=uid();db.mov.push({...base,id:mv,u:now,c:now})}}
   else if(mv){db.mov=db.mov.filter(x=>x.id!==mv);db.del=[...(db.del||[]),{id:mv,u:now}];mv=null}
   const rec={id,u:now,c:bForm.c,imp,per,n,scad,mv,f:bForm.files.length};
   db.bol=db.bol.filter(x=>x.id!==id).concat(rec);bolFolder=bForm.c;
@@ -1353,16 +1354,16 @@ let dueAskOn=false;
 function askDue(){if(dueAskOn||db.demo||view!=='home'||document.querySelector('.sheet.on')||!prof)return;const oggi=iso(new Date());
   const m=db.mov.filter(x=>x.st==='p'&&!x.auto&&x.d<=oggi&&!askedToday(x.id)).sort((a,b)=>a.d.localeCompare(b.d))[0];if(!m)return;
   dueAskOn=true;const e=m.t==='E',nm=mvName(m),oggiS=m.d===oggi;setAsked(m.id);
-  ask(e?`Entrata prevista ${oggiS?'oggi':'il '+fd(m.d)}: "${nm}"`:oggiS?`Oggi scade "${nm}"`:`"${nm}" è scaduta il ${fd(m.d)}`,`${e?'+':'−'} ${eur(m.imp)}. ${e?"L'hai già incassata?":"L'hai già pagata?"}`,e?"Sì, l'ho incassata":"Sì, l'ho pagata",
-    ()=>{const x=db.mov.find(y=>y.id===m.id);dueAskOn=false;if(!x||x.st!=='p')return;const nx=markPaid(x,x.d);store();render();toast((e?'Segnata come incassata':'Segnata come pagata')+(nx?`: la prossima è il ${fd(nx.d)}`:''));setTimeout(askDue,900)},
-    false,()=>{dueAskOn=false;setTimeout(askDue,900)},'Non ancora')}
+  ask(e?`Entrata prevista ${oggiS?'oggi':'il '+fd(m.d)}: "${nm}"`:oggiS?`Oggi scade "${nm}"`:`"${nm}" è scaduta il ${fd(m.d)}`,`${e?'+':'−'} ${hideAmt?'•••• €':eur(m.imp)}. ${e?"L'hai già incassata?":"L'hai già pagata?"}`,e?"Sì, l'ho incassata":"Sì, l'ho pagata",
+    ()=>{const x=db.mov.find(y=>y.id===m.id);dueAskOn=false;if(!x||x.st!=='p')return;const nx=markPaid(x,x.na?iso(new Date()):x.d);store();render();toast((e?'Segnata come incassata':'Segnata come pagata')+(nx?`: la prossima è il ${fd(nx.d)}`:''));setTimeout(askDue,900)},
+    false,()=>{dueAskOn=false;const x=db.mov.find(y=>y.id===m.id);if(x&&x.st==='p'&&!x.na){x.na=1;x.u=Date.now();store()}setTimeout(askDue,900)},'Non ancora')}
 // ---- saldo del conto
 function contoSheet(){const c=db.conto,oggi=iso(new Date());
   $('mvBody').innerHTML=`<h4>Il saldo ad oggi è?</h4><p class="dvsub">Guarda il saldo nell'app della banca e scrivilo qui. Da lì in poi l'app aggiunge le entrate e toglie le uscite che segni come pagate, così sai sempre quanto hai davvero.</p>
-   <label for="cImp">Saldo del conto</label><input class="big" id="cImp" inputmode="decimal" placeholder="0,00 €" value="${c?esc(String(c.imp).replace('.',',')):''}">
-   <label for="cData">Alla data del</label><input class="field" type="date" id="cData" value="${c&&c.d?esc(c.d):oggi}" max="${oggi}">
+   <label for="cImp">Saldo del conto</label><input class="big" id="cImp" inputmode="decimal" placeholder="0,00 €" value="${haConto()&&!hideAmt?eur(contoNow()).replace(' €',''):''}">
+   <label for="cData">Alla data del</label><input class="field" type="date" id="cData" value="${oggi}" max="${oggi}">
    <p class="hint" style="margin-top:4px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 15px;margin-top:2px"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg><span>Contano i movimenti con data <b>successiva</b> a questa. Se il saldo è in rosso, scrivi il numero con il meno davanti, per esempio −120.</span></p>
-   <button class="save" id="cSave">Aggiorna il saldo</button>${c?'<button class="lnk" id="cDel" style="width:100%;color:var(--red)">Togli il saldo del conto</button>':''}`;
+   <button class="save" id="cSave">Aggiorna il saldo</button>${haConto()?'<button class="lnk" id="cDel" style="width:100%;color:var(--red)">Togli il saldo del conto</button>':''}`;
   $('cSave').onclick=()=>{const raw=($('cImp').value||'').trim().replace(/^[−–]/,'-'),neg=raw.startsWith('-'),v=parseImp(raw.replace(/^-/,''));
     if(!raw||(!v&&!/^-?\s*0+([.,]0*)?\s*€?$/.test(raw))){toast('Scrivi il saldo, per esempio 2.350,00');return}
     const d=$('cData').value||oggi;if(d>oggi){toast('La data non può essere nel futuro');return}
@@ -1483,7 +1484,11 @@ $('syncCard').onclick=()=>sync('yes');$('syncStrip').onclick=()=>sync('yes');
 setInterval(()=>{if(!document.hidden&&prof&&prof.mode==='google'&&syncState!=='auth'&&syncState!=='perm')sync(false)},60000);
 addEventListener('online',()=>sync(false));
 $('mOut').onclick=()=>{closeMenu();ask('Scollegare Google?',(prof&&prof.dirty?'Attenzione: alcune modifiche non sono ancora arrivate su Google Drive. Se vuoi, prima tocca Sincronizza nel menu. ':'')+'Su questo dispositivo torni ospite. I dati restano qui e nel tuo Google Drive: per rivederli altrove accedi di nuovo con lo stesso account.','Scollega',()=>{try{tok&&google.accounts.oauth2.revoke(tok,()=>{})}catch(e){}tok=null;tokExp=0;keepTok();prof={mode:'ospite'};saveProf();syncState='';render();toast('Account scollegato')})};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync(false)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){nuovoGiorno();sync(false)}});
+// app rimasta aperta (o in secondo piano) oltre la mezzanotte: data, mese, accrediti automatici e domande ripartono da oggi
+let giornoVisto=iso(new Date());
+function nuovoGiorno(){const o=new Date(),g=iso(o);if(g===giornoVisto)return;const v=pd(giornoVisto);if(cur.getFullYear()===v.getFullYear()&&cur.getMonth()===v.getMonth())cur=new Date(o.getFullYear(),o.getMonth(),1);if(sel===giornoVisto)sel=g;giornoVisto=g;render()}
+setInterval(()=>{if(!document.hidden)nuovoGiorno()},30000);
 if(!prof||prof.mode==='google'||prof.mode==='esempio')loadGIS().catch(()=>{});
 if(!prof)openWelcome();else if(prof.mode==='google')sync(false);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js');
