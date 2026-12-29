@@ -329,7 +329,7 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
     <div id="scadCalPane" hidden><div class="card"><div class="hnav cnav"><button id="cnP" aria-label="Mese precedente"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b id="cnM" aria-live="polite"></b><button id="cnS" aria-label="Mese successivo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
       <div class="wd"><span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span></div>
       <div class="grid" id="grid"></div>
-      <div class="key"><span><i style="background:var(--red)"></i>Scadenze e da pagare</span><span><i style="background:var(--grey)"></i>Spese</span></div>
+      <div class="key"><span><i style="background:var(--red)"></i>Scadenze e da pagare</span><span><i style="background:var(--green)"></i>Entrate</span><span><i style="background:var(--grey)"></i>Spese</span></div>
     </div>
     <div class="card" id="dayCard"></div></div></section>
 </main>
@@ -578,7 +578,7 @@ function appRow(a,withDate){
   const meta=[a.ora?`<span>${ico('clock','#5F7089',13)}${esc(a.ora)}</span>`:'',a.luogo?`<span>${ico('pin','#5F7089',13)}${esc(a.luogo)}</span>`:'',withDate?`<span>${fd(a.d)}</span>`:''].join('');
   return `<div class="row" data-ap="${esc(a.id)}"><div class="ic" style="background:${tint(ACOL)}">${ico('event',ACOL)}</div><div class="t">${esc(a.tit)}<div class="meta">${meta}</div>${a.nota?`<small>${esc(a.nota)}</small>`:''}</div><button class="cal" data-ics="${esc(a.id)}">Calendario</button></div>`;
 }
-const movRow=(x,mask)=>{const c=x.t==='E'?ce(x.cat):cu(x.cat),pl=!paid(x),bf=bolTipo(x),ic=bf?[bf.i,bf.c]:[c[1],c[2]];return `<div class="row" data-mv="${esc(x.id)}"><div class="ic" style="background:${tint(ic[1])}">${ico(ic[0],ic[1])}</div><div class="t">${esc(mvName(x))}${pl?`<span class="tag" style="background:#FDECEC;color:#D9534F">${x.t==='E'?'da incassare':'da pagare'}</span>`:''}<small>${c[0]}${spSub(x)}${pl?' · scade il '+fd(x.d):''}</small></div><div class="amt ${x.t==='E'?'e':''} ${pl?'pl':''}">${x.t==='E'?'+':'−'} ${(mask?'•••• €':eur(x.imp))}</div></div>`};
+const movRow=(x,mask)=>{const c=x.t==='E'?ce(x.cat):cu(x.cat),pl=!paid(x),bf=bolTipo(x),ic=bf?[bf.i,bf.c]:[c[1],c[2]];return `<div class="row" data-mv="${esc(x.id)}"><div class="ic" style="background:${tint(ic[1])}">${ico(ic[0],ic[1])}</div><div class="t">${esc(mvName(x))}${pl?`<span class="tag" style="${x.t==='E'?'background:#E3F3EC;color:#1B7A4B':'background:#FDECEC;color:#D9534F'}">${x.t==='E'?'da incassare':'da pagare'}</span>`:''}<small>${c[0]}${spSub(x)}${pl?' · scade il '+fd(x.d):''}</small></div><div class="amt ${x.t==='E'?'e':''} ${pl?'pl':''}">${x.t==='E'?'+':'−'} ${(mask?'•••• €':eur(x.imp))}</div></div>`};
 // elenco delle voci dietro a Entrate e Uscite della home: m = mese scelto, g = ultimi 30 giorni; E entrate, U uscite
 let lista=null;
 // f = da saldo di oggi a saldo tra 30 giorni, voce per voce, con il saldo che resta dopo ognuna
@@ -698,7 +698,7 @@ function render(){renderLista();
   const first=new Date(y,mo,1),lead=(first.getDay()+6)%7,nd=new Date(y,mo+1,0).getDate(),tIso=iso(new Date());
   let g='';for(let i=0;i<lead;i++)g+='<div class="dc blank"></div>';
   for(let d=1;d<=nd;d++){const di=iso(new Date(y,mo,d)),it=itemsOf(di),dow=(lead+d-1)%7;
-    const pips=(it.sc.length||it.mv.some(m=>!paid(m))?`<i style="background:${SCOL}"></i>`:'')+(it.mv.some(m=>m.t==='U'&&paid(m))?'<i class="g" style="background:var(--grey)"></i>':'');
+    const pips=(it.sc.length||it.mv.some(m=>m.t==='U'&&!paid(m))?`<i style="background:${SCOL}"></i>`:'')+(it.mv.some(m=>m.t==='E')?'<i style="background:var(--green)"></i>':'')+(it.mv.some(m=>m.t==='U'&&paid(m))?'<i class="g" style="background:var(--grey)"></i>':'');
     const cls=['dc',dow===6?'sun':'',di<tIso?'past':'',di===tIso?'today':'',di===sel?'sel':''].join(' ');
     g+=`<button class="${cls}" data-day="${di}" aria-label="${d} ${MESI[mo]}"><span>${d}</span><span class="pips">${pips}</span></button>`;}
   $('grid').innerHTML=g;
