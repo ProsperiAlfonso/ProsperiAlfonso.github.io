@@ -148,6 +148,7 @@ body.inrep .month{visibility:hidden}
 .kpi{border-radius:12px;padding:12px;background:var(--bg)}
 .kpi small{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
 .tap{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}.tap:active{opacity:.7}.tap:focus-visible{outline:2px solid var(--cyan)}.go{margin-left:auto;font-size:18px;line-height:12px}.prevline.hbox.tap{cursor:pointer}
+.kl{min-width:0}.kmese{color:var(--navy);font-weight:700;text-transform:uppercase;font-size:11.5px;letter-spacing:.02em}.kpi small .dot{flex:0 0 9px}
 .kpi strong{display:block;font-family:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;font-size:26px;font-weight:600;margin-top:2px}
 .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
 h3{font-family:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;font-weight:600;font-size:21px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline}
@@ -316,9 +317,9 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
     <div class="card syncbar" id="syncCard" hidden><span class="ic" style="background:var(--pri-t);color:var(--pri-ink)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14.5 4.6M4 12A8 8 0 0 1 18.5 7.4"/><path d="M18 3v4.5h-4.5M6 21v-4.5h4.5"/></svg></span><p><b>Sincronizza con Google Drive</b><br><small style="color:var(--muted)">Tocca per allineare i dati con gli altri dispositivi</small></p></div>
     <div class="card demo" id="demoCard" hidden><p><b>Questi sono dati di esempio</b>Guardati intorno, poi parti con i tuoi conti.</p><button class="btn2" id="startBtn">Inizia da zero</button></div>
     <div class="card duo">
-      <h3 id="kTit">Entrate e uscite</h3>
-      <div class="kpi tap" data-list="mE" role="button" tabindex="0"><small><span class="dot" style="background:var(--green)"></span>Entrate<span class="go" aria-hidden="true">›</span></small><strong id="kE"></strong></div>
-      <div class="kpi tap" data-list="mU" role="button" tabindex="0"><small><span class="dot" style="background:var(--red)"></span>Uscite<span class="go" aria-hidden="true">›</span></small><strong id="kU"></strong></div>
+      <h3>Situazione del mese</h3>
+      <div class="kpi tap" data-list="mE" role="button" tabindex="0"><small><span class="dot" style="background:var(--green)"></span><span class="kl">Entrate <b class="kmese"></b></span><span class="go" aria-hidden="true">›</span></small><strong id="kE"></strong></div>
+      <div class="kpi tap" data-list="mU" role="button" tabindex="0"><small><span class="dot" style="background:var(--red)"></span><span class="kl">Uscite <b class="kmese"></b></span><span class="go" aria-hidden="true">›</span></small><strong id="kU"></strong></div>
       <p class="msal" id="kSal" hidden><span>Saldo del mese</span><b class="pv" id="kS"></b></p>
     </div>
     <div class="card t-scad"><h3>Prossimi 30 giorni</h3><div id="dueBody"></div><div id="alerts"></div></div>
@@ -642,7 +643,7 @@ function render(){renderLista();
    const near=pl.filter(x=>x.g<=30),tu=near.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0),te=near.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0);
    $('dueBody').innerHTML=`<div class="duekpi"><button class="kpi sm" data-due="U" aria-pressed="${dueT==='U'}"><small><span class="dot" style="background:var(--red)"></span>Scadenze</small><strong class="dk">${eur(tu)}</strong></button><button class="kpi sm" data-due="E" aria-pressed="${dueT==='E'}"><small><span class="dot" style="background:var(--green)"></span>Entrate</small><strong class="dk">${eur(te)}</strong></button></div>`;
    $('dueBody').querySelectorAll('[data-due]').forEach(b=>b.onclick=()=>{dueT=b.dataset.due;render();$('dueBody').querySelector(`[data-due=${dueT}]`).focus({preventScroll:true})})}
-  $('kE').textContent=eur(E);$('kU').textContent=eur(U);$('kTit').textContent=MESI[mo][0].toUpperCase()+MESI[mo].slice(1)+': entrate e uscite';$('kSal').hidden=!(db.conto&&db.conto.d);$('kS').textContent=(E-U<0?'−':'+')+eur(Math.abs(E-U));
+  $('kE').textContent=eur(E);$('kU').textContent=eur(U);document.querySelectorAll('.kmese').forEach(e=>e.textContent=MESI[mo]);$('kSal').hidden=!(db.conto&&db.conto.d);$('kS').textContent=(E-U<0?'−':'+')+eur(Math.abs(E-U));
   // torta
   const by={};ms.filter(x=>x.t==='U').forEach(x=>by[x.cat]=(by[x.cat]||0)+x.imp);
   const arr=Object.entries(by).sort((a,b)=>b[1]-a[1]);
