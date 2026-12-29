@@ -665,7 +665,7 @@ function render(){renderLista();
   // da pagare / da incassare
   {const pl=db.mov.filter(x=>!paid(x)).map(x=>({...x,g:gg(x.d)})).sort((a,b)=>a.g-b.g);
    const near=pl.filter(x=>x.g<=30),tu=near.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0),te=near.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0);
-   $('dueBody').innerHTML=`<div class="duekpi"><button class="kpi sm" data-due="U" aria-pressed="${dueT==='U'}"><small><span class="dot" style="background:var(--red)"></span>Scadenze</small><strong class="dk">${eur(tu)}</strong></button><button class="kpi sm" data-due="E" aria-pressed="${dueT==='E'}"><small><span class="dot" style="background:var(--green)"></span>Entrate</small><strong class="dk">${eur(te)}</strong></button></div>`;
+   $('dueBody').innerHTML=`<div class="duekpi"><button class="kpi sm" data-due="E" aria-pressed="${dueT==='E'}"><small><span class="dot" style="background:var(--green)"></span>Entrate</small><strong class="dk">${eur(te)}</strong></button><button class="kpi sm" data-due="U" aria-pressed="${dueT==='U'}"><small><span class="dot" style="background:var(--red)"></span>Scadenze</small><strong class="dk">${eur(tu)}</strong></button></div>`;
    $('dueBody').querySelectorAll('[data-due]').forEach(b=>b.onclick=()=>{dueT=b.dataset.due;render();$('dueBody').querySelector(`[data-due=${dueT}]`).focus({preventScroll:true})})}
   $('kE').textContent=eur(E);$('kU').textContent=eur(U);document.querySelectorAll('.kmese').forEach(e=>e.textContent=MESI[mo]);$('kSal').hidden=!(db.conto&&db.conto.d);$('kS').textContent=(E-U<0?'−':'+')+eur(Math.abs(E-U));
   // torta
