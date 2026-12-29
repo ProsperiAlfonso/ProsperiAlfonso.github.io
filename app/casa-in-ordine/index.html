@@ -545,7 +545,9 @@ const paid=m=>m.st!=='p';
 // contano i movimenti pagati dopo la data del saldo; per lo stesso giorno, quelli inseriti o segnati pagati dopo aver scritto il saldo
 // c = momento in cui la voce è stata pagata o il saldo è stato scritto: a differenza di u non cambia con le modifiche o con l'importazione
 const quando=x=>x.c!=null?x.c:(x.u||0);
-function contoNow(){const c=db.conto;if(!c)return 0;return db.mov.filter(m=>paid(m)&&(m.d>c.d||(m.d===c.d&&quando(m)>quando(c)))).reduce((a,m)=>a+(m.t==='E'?m.imp:-m.imp),+c.imp||0)}
+// senza saldo del conto: tutto l'incassato meno tutto il pagato
+const haConto=()=>!!(db.conto&&db.conto.d);
+function contoNow(){const c=db.conto;if(!haConto())return db.mov.filter(paid).reduce((a,m)=>a+(m.t==='E'?m.imp:-m.imp),0);return db.mov.filter(m=>paid(m)&&(m.d>c.d||(m.d===c.d&&quando(m)>quando(c)))).reduce((a,m)=>a+(m.t==='E'?m.imp:-m.imp),+c.imp||0)}
 let dueT='U',scadF='',scadTab='list';
 
 // tipo di bolletta (bt): le stesse cartelle di Documenti > Bollette; sp ne conserva il nome se la cartella viene eliminata
@@ -586,7 +588,7 @@ function renderFut(){const eu=v=>hideAmt?'•••• €':(v<0?'−':'')+eur(M
   const op=aperte().filter(x=>gg(x.d)<=30).sort((a,b)=>a.d.localeCompare(b.d)),oggi=contoNow();let s=oggi,E=0,U=0;
   const righe=op.map(x=>{const e=x.t==='E',c=e?ce(x.cat):cu(x.cat),bf=bolTipo(x),ic=bf?[bf.i,bf.c]:[c[1],c[2]],g=gg(x.d);if(e){s+=x.imp;E+=x.imp}else{s-=x.imp;U+=x.imp}s=Math.round(s*100)/100;
     return `<div class="row" data-mv="${esc(x.id)}"><div class="ic" style="background:${tint(ic[1])}">${ico(ic[0],ic[1])}</div><div class="t">${esc(mvName(x))}<small>${g<0?'<span style="color:var(--red)">scaduta il '+fd(x.d)+'</span>':g===0?'oggi':g===1?'domani':fd(x.d)}</small></div><div class="amt ${e?'e':''}" style="text-align:right">${e?'+':'−'} ${hideAmt?'•••• €':eur(x.imp)}<small class="resta">saldo <span${rosso(s)}>${eu(s)}</span></small></div></div>`}).join('');
-  $('lsBody').innerHTML=`<h4>Saldo tra 30 giorni</h4><div class="futr"><span>Sul conto oggi</span><b>${eu(oggi)}</b></div>${righe}
+  $('lsBody').innerHTML=`<h4>Saldo tra 30 giorni</h4><div class="futr"><span>${haConto()?'Sul conto oggi':'Saldo ad oggi'}</span><b>${eu(oggi)}</b></div>${righe}
     <div class="futr sep"><span>Entrate previste</span><b style="color:var(--green)">+ ${eu(E)}</b></div><div class="futr"><span>Uscite previste</span><b>− ${eu(U)}</b></div>
     <div class="futr tot"><span>Saldo tra 30 giorni</span><b${rosso(s)}>${eu(s)}</b></div>
     <p class="note" style="margin:10px 0 0">Conta le voci da pagare e da incassare che hai inserito, comprese quelle che si ripetono, fino al ${fd(iso(new Date(today0().getFullYear(),today0().getMonth(),today0().getDate()+30)))}.</p><button class="lnk" id="lsX" style="width:100%">Chiudi</button>`;$('lsX').onclick=chiudiLista}
@@ -658,25 +660,20 @@ function render(){renderLista();
     document.querySelectorAll('#scadSeg button').forEach(b=>b.classList.toggle('on',b.dataset.k===scadTab));$('scadListPane').hidden=scadTab!=='list';$('scadCalPane').hidden=scadTab!=='cal';
   }else if(view==='mov'){const n=msAll.length;$('mnM').textContent=MESI[mo][0].toUpperCase()+MESI[mo].slice(1)+' '+y;$('mnN').textContent=n+(n===1?' movimento':' movimenti');const o=new Date(),via=o.getMonth()!==mo||o.getFullYear()!==y;$('mnO').hidden=!via;$('mnO').textContent='Torna a '+MESI[o.getMonth()]
   }else{$('saldoLbl').textContent='Saldo di '+MESI[mo];$('saldo').textContent=(E-U>=0?'+':'')+eur(E-U)}
-  // con il saldo del conto inserito, in Riepilogo il numero grande è quanto c'è sul conto; il saldo del mese scende sotto
-  {const c=db.conto,has=!!(c&&c.d),home=view==='home',big=home&&has,t=new Date(),isCur=y===t.getFullYear()&&mo===t.getMonth(),m0=iso(new Date(y,mo,1));
-   const sg=v=>(v<0?'−':'+')+eur(Math.abs(v));
-   const pl=[...inArrivo('E',y,mo),...inArrivo('U',y,mo)],plE=pl.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0),plU=pl.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0);
-   if(big){const v=contoNow();$('saldoLbl').innerHTML='Sul conto oggi <button class="cupd" id="cUpd">aggiorna</button>';{const t=(v<0?'−':'')+eur(Math.abs(v));$('saldo').textContent=t;$('saldo').className=t.length<9?'gr':t.length<11?'me':''}
-     $('saldoConto').hidden=true;
+  // in Riepilogo il numero grande è il saldo ad oggi e non cambia con il mese; il saldo del mese sta nel suo riquadro
+  {const has=haConto(),home=view==='home';$('saldoPrev').hidden=true;$('saldoConto').hidden=!home||has;
+   if(home){const v=contoNow();$('saldoLbl').innerHTML=has?'Sul conto oggi <button class="cupd" id="cUpd">aggiorna</button>':'Saldo ad oggi';{const t=(v<0?'−':'')+eur(Math.abs(v));$('saldo').textContent=t;$('saldo').className=t.length<9?'gr':t.length<11?'me':''}
      // in arrivo: le voci da pagare/incassare ancora aperte (tutte, non solo del mese), così si vede dove arriverà il conto
      const op=aperte().filter(x=>gg(x.d)<=30),oE=op.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0),oU=op.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0);
-     $('saldoPrev').hidden=true;$('saldoFut').hidden=!op.length;if(op.length)$('saldoFut').innerHTML=`<small>Saldo tra 30&nbsp;gg&nbsp;›</small><b class="pv">${(v+oE-oU<0?'−':'')+eur(Math.abs(v+oE-oU))}</b>`;
-     $('cUpd').onclick=e=>{e.stopPropagation();contoSheet()}}
-   else{$('saldo').className='';$('saldoFut').hidden=true;$('saldoConto').hidden=!home||has;if(home&&!has){$('saldoConto').innerHTML='<u>+ Inserisci il saldo del conto</u>';$('saldoConto').onclick=contoSheet}
-     const pv=E-U+plE-plU,show=pl.length&&home;$('saldoPrev').hidden=!show;
-     if(show)$('saldoPrev').innerHTML=`Dopo i pagamenti in scadenza: <b class="pv">${(pv>=0?'+':'')+eur(pv)}</b>`}}
+     $('saldoFut').hidden=!op.length;if(op.length)$('saldoFut').innerHTML=`<small>Saldo tra 30&nbsp;gg&nbsp;›</small><b class="pv">${(v+oE-oU<0?'−':'')+eur(Math.abs(v+oE-oU))}</b>`;
+     if(has)$('cUpd').onclick=e=>{e.stopPropagation();contoSheet()};else{$('saldoConto').innerHTML='<u>+ Inserisci il saldo del conto</u>';$('saldoConto').onclick=contoSheet}}
+   else{$('saldo').className='';$('saldoFut').hidden=true}}
   // da pagare / da incassare
   {const pl=aperte().map(x=>({...x,g:gg(x.d)})).sort((a,b)=>a.g-b.g);
    const near=pl.filter(x=>x.g<=30),tu=near.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0),te=near.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0);
    $('dueBody').innerHTML=`<div class="duekpi"><button class="kpi sm" data-due="E" aria-pressed="${dueT==='E'}"><small><span class="dot" style="background:var(--green)"></span>Entrate</small><strong class="dk">${eur(te)}</strong></button><button class="kpi sm" data-due="U" aria-pressed="${dueT==='U'}"><small><span class="dot" style="background:var(--red)"></span>Scadenze</small><strong class="dk">${eur(tu)}</strong></button></div>`;
    $('dueBody').querySelectorAll('[data-due]').forEach(b=>b.onclick=()=>{dueT=b.dataset.due;render();$('dueBody').querySelector(`[data-due=${dueT}]`).focus({preventScroll:true})})}
-  $('kE').textContent=eur(E);$('kU').textContent=eur(U);['E','U'].forEach(t=>{const v=inArrivo(t,y,mo).reduce((a,x)=>a+x.imp,0),e=$('k'+t+'p');e.hidden=!v;e.innerHTML=v?`<b>${t==='E'?'+':'−'} ${hideAmt?'•••• €':eur(v)}</b> da ${t==='E'?'incassare':'pagare'}`:''});document.querySelectorAll('.kmese').forEach(e=>e.textContent=MESI[mo]);$('kSal').hidden=!(db.conto&&db.conto.d);$('kS').textContent=(E-U<0?'−':'+')+eur(Math.abs(E-U));
+  $('kE').textContent=eur(E);$('kU').textContent=eur(U);['E','U'].forEach(t=>{const v=inArrivo(t,y,mo).reduce((a,x)=>a+x.imp,0),e=$('k'+t+'p');e.hidden=!v;e.innerHTML=v?`<b>${t==='E'?'+':'−'} ${hideAmt?'•••• €':eur(v)}</b> da ${t==='E'?'incassare':'pagare'}`:''});document.querySelectorAll('.kmese').forEach(e=>e.textContent=MESI[mo]);$('kSal').hidden=false;$('kS').textContent=(E-U<0?'−':'+')+eur(Math.abs(E-U));
   // torta
   // nella home le spese di sempre, in Movimenti solo quelle del mese
   const spese=db.mov.filter(x=>paid(x)&&x.t==='U');torta('donut',spese,hideAmt,'Ancora nessuna uscita.');
