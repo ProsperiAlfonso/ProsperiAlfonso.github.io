@@ -320,8 +320,8 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
     <div id="docPane"><div class="doctools" id="docTools"></div><div id="docList"></div><p class="note">Numero, note e foto sono protetti dal PIN, se lo imposti. La scadenza finisce in Scadenze.</p></div>
     <div id="bolPane" hidden><div id="bolList"></div><p class="note">Le bollette non sono protette dal PIN. Se le aggiungi alle uscite, la scadenza finisce da sola in Scadenze.</p></div></section>
   <section id="v-rep" hidden>
+    <div class="card" id="repT"><h3 id="repTit"></h3><div class="donut mini" id="repCat"></div></div>
     <div class="card duo" id="repKpi"></div>
-    <div class="card"><h3 id="repTit"></h3><div class="seg st" id="repSeg" style="margin:10px 0 8px"><button data-t="U">Uscite</button><button data-t="E">Entrate</button></div><p class="tocca" id="repHint" style="margin:0 0 12px">Tocca una categoria per lo storico</p><div class="donut" id="repCat"></div></div>
     <div class="card"><h3>Mese per mese</h3><p class="tocca">Tocca un mese per vedere i movimenti</p><div id="repMesi"></div></div>
   </section>
   <section id="v-scad" hidden><div class="seg st docseg" id="scadSeg"><button data-k="list" class="on">Elenco</button><button data-k="cal">Calendario</button></div>
@@ -617,9 +617,9 @@ function stSegna(){document.querySelectorAll('#stk [data-stm]').forEach(b=>{cons
 function stVai(dolce){const g=$('lsBody').querySelector(`[data-g="${stM}"]`),primo=$('lsBody').querySelector('.sg');if(g)$('sheetL').scrollTo({top:g===primo?0:g.offsetTop-$('stk').offsetHeight+1,behavior:dolce?'smooth':'auto'})}
 $('sheetL').addEventListener('scroll',()=>{if(!lista||lista[0]!=='c'||!$('stk'))return;const y=$('stk').getBoundingClientRect().bottom+2;let k=null;$('lsBody').querySelectorAll('.sg').forEach((g,n)=>{if(!n||g.getBoundingClientRect().top<=y)k=+g.dataset.g});if(k!==null&&k!==stM){stM=k;stSegna()}},{passive:true});
 addEventListener('resize',()=>{if(lista&&lista[0]==='c')renderStorico()});
-function renderLista(){if(!lista)return;if(lista==='f')return renderFut();if(lista[0]==='c')return renderStorico();const t=lista[1],mese=lista[0]==='m',y=cur.getFullYear(),mo=cur.getMonth(),da=iso(new Date(Date.now()-30*864e5)),oggi=iso(new Date());
-  const l=db.mov.filter(x=>paid(x)&&x.t===t&&(mese?inMonth(x,y,mo):x.d>da&&x.d<=oggi)).sort((a,b)=>b.d.localeCompare(a.d)),tot=l.reduce((a,x)=>a+x.imp,0),g={};
-  l.forEach(x=>(g[x.d]=g[x.d]||[]).push(x));const nome=t==='E'?'Entrate':'Uscite',per=mese?MESI[mo]+' '+y:'ultimi 30 giorni';
+function renderLista(){if(!lista)return;if(lista==='f')return renderFut();if(lista[0]==='c')return renderStorico();const t=lista[1],mese=lista[0]==='m',anno=lista[0]==='y',y=cur.getFullYear(),mo=cur.getMonth(),da=iso(new Date(Date.now()-30*864e5)),oggi=iso(new Date());
+  const l=db.mov.filter(x=>paid(x)&&x.t===t&&(mese?inMonth(x,y,mo):anno?pd(x.d).getFullYear()===rep.y:x.d>da&&x.d<=oggi)).sort((a,b)=>b.d.localeCompare(a.d)),tot=l.reduce((a,x)=>a+x.imp,0),g={};
+  l.forEach(x=>(g[x.d]=g[x.d]||[]).push(x));const nome=t==='E'?'Entrate':'Uscite',per=mese?MESI[mo]+' '+y:anno?rep.y:'ultimi 30 giorni';
   $('lsBody').innerHTML=`<h4>${nome}: ${per}</h4><p class="dvsub">${l.length} ${l.length===1?'movimento':'movimenti'}${l.length?' · tocca una voce per aprirla':''}</p><p class="mvbig ${t==='E'?'e':''}">${hideAmt?'•••• €':(l.length?(t==='E'?'+':'−')+' ':'')+eur(tot)}</p>`
     +(Object.entries(g).map(([d,v])=>`<p class="day">${pd(d).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}</p>`+v.map(x=>movRow(x,hideAmt)).join('')).join('')||`<p class="empty">${t==='E'?'Nessuna entrata':'Nessuna uscita'} in questo periodo.</p>`)
     +'<button class="lnk" id="lsX" style="width:100%">Chiudi</button>';$('lsX').onclick=chiudiLista}
@@ -629,14 +629,14 @@ $('bgL').onclick=chiudiLista;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-list]');if(b)apriLista(b.dataset.list)});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const b=e.target.closest&&e.target.closest('[data-list]');if(b){e.preventDefault();apriLista(b.dataset.list)}});
 const tortaTutte={};
-function torta(id,l,nascondi,vuoto,t='U'){const ct=t==='E'?ce:cu,by={},U=l.reduce((a,x)=>a+x.imp,0),mini=id==='donutM',max=mini?3:6,cifra=v=>nascondi?'•••• €':eur(v).replace(',00','');l.forEach(x=>by[x.cat]=(by[x.cat]||0)+x.imp);
+function torta(id,l,nascondi,vuoto){const by={},U=l.reduce((a,x)=>a+x.imp,0),mini=id!=='donut',max=mini?3:6,cifra=v=>nascondi?'•••• €':eur(v).replace(',00','');l.forEach(x=>by[x.cat]=(by[x.cat]||0)+x.imp);
   const arr=Object.entries(by).sort((a,b)=>b[1]-a[1]);if(!U){$(id).innerHTML=vuoto?`<p class="empty">${vuoto}</p>`:'';return}
   let svg='<svg viewBox="0 0 42 42" width="150" height="150" aria-hidden="true"><circle cx="21" cy="21" r="15.9" fill="none" stroke="#EEF3F3" stroke-width="6"/>',acc=0;
-  arr.forEach(([c,v])=>{const p=v/U*100,q=arr.length>1?Math.max(p-.6,0):100;svg+=`<circle cx="21" cy="21" r="15.9" fill="none" stroke="${ct(c)[2]}" stroke-width="6" stroke-dasharray="${q} ${100-q}" stroke-dashoffset="${25-acc}"/>`;acc+=p});
-  svg+=`<text x="21" y="20" text-anchor="middle" font-family="Barlow Condensed" font-weight="600" font-size="6.2" fill="currentColor">${nascondi?'•••• €':eur(U).replace(/,\d\d/,'')}</text><text x="21" y="26" text-anchor="middle" font-family="Barlow" font-size="3.2" fill="#5F6B80">${t==='E'?'entrate':'uscite'}</text></svg>`;
+  arr.forEach(([c,v])=>{const p=v/U*100,q=arr.length>1?Math.max(p-.6,0):100;svg+=`<circle cx="21" cy="21" r="15.9" fill="none" stroke="${cu(c)[2]}" stroke-width="6" stroke-dasharray="${q} ${100-q}" stroke-dashoffset="${25-acc}"/>`;acc+=p});
+  svg+=`<text x="21" y="20" text-anchor="middle" font-family="Barlow Condensed" font-weight="600" font-size="6.2" fill="currentColor">${nascondi?'•••• €':eur(U).replace(/,\d\d/,'')}</text><text x="21" y="26" text-anchor="middle" font-family="Barlow" font-size="3.2" fill="#5F6B80">uscite</text></svg>`;
   const altre=arr.length-max>1?arr.length-max:0,vis=altre&&!tortaTutte[id]?arr.slice(0,max):arr,pc=v=>Math.round(v/U*100)+'%';
-  $(id).innerHTML=svg+'<div class="legend">'+vis.map(([c,v])=>`<div class="tap" data-list="c:${t}:${c}" role="button" tabindex="0"><span class="lic" style="background:${tint(ct(c)[2])}">${ico(ct(c)[1],ct(c)[2],15)}</span><span class="cnm">${ct(c)[0]}${FR}${mini?`<small>${cifra(v)} · ${pc(v)}</small>`:''}</span>${mini?'':`<em>${cifra(v)}</em><span class="pc">${pc(v)}</span>`}</div>`).join('')+(altre?`<button class="lnk" style="padding:6px 0;text-align:left">${tortaTutte[id]?'Mostra meno':`Vedi altre ${altre}`}</button>`:'')+'</div>';
-  if(altre)$(id).querySelector('.lnk').onclick=()=>{tortaTutte[id]=!tortaTutte[id];torta(id,l,nascondi,vuoto,t)}}
+  $(id).innerHTML=svg+'<div class="legend">'+vis.map(([c,v])=>`<div class="tap" data-list="c:U:${c}" role="button" tabindex="0"><span class="lic" style="background:${tint(cu(c)[2])}">${ico(cu(c)[1],cu(c)[2],15)}</span><span class="cnm">${cu(c)[0]}${FR}${mini?`<small>${cifra(v)} · ${pc(v)}</small>`:''}</span>${mini?'':`<em>${cifra(v)}</em><span class="pc">${pc(v)}</span>`}</div>`).join('')+(altre?`<button class="lnk" style="padding:6px 0;text-align:left">${tortaTutte[id]?'Mostra meno':`Vedi altre ${altre}`}</button>`:'')+'</div>';
+  if(altre)$(id).querySelector('.lnk').onclick=()=>{tortaTutte[id]=!tortaTutte[id];torta(id,l,nascondi,vuoto)}}
 function render(){renderLista();
   const y=cur.getFullYear(),mo=cur.getMonth();
   {const o=new Date();$('oggi').textContent=o.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).replace(/\./g,'')}$('cnM').textContent=MESI[mo][0].toUpperCase()+MESI[mo].slice(1)+' '+y;$('hnM').textContent=MESI[mo][0].toUpperCase()+MESI[mo].slice(1,3)+' '+y;[0,1,2].forEach(i=>document.body.classList.toggle('tono'+i,mo%3===i));
@@ -865,21 +865,18 @@ $('cOk').onclick=()=>{cNoCb=null;closeAsk();const f=cCb;cCb=null;f&&f()};
 const askNo=()=>{closeAsk();const f=cNoCb;cNoCb=null;cCb=null;f&&f()};$('cNo').onclick=askNo;$('bg4').onclick=askNo;
 // dati di esempio, impostazioni, backup
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2200)}
-let rep={y:new Date().getFullYear(),t:'U'};
+let rep={y:new Date().getFullYear()};
 // il tuo anno: entrate, uscite e quanto è rimasto, poi mese per mese e per categoria
 function renderRep(){
   const y=rep.y,oy=new Date().getFullYear(),eu=v=>hideAmt?'•••• €':eur(v),sg=v=>hideAmt?'•••• €':(v<0?'−':'+')+eur(Math.abs(v)),somma=(l,t)=>l.filter(x=>x.t===t).reduce((a,x)=>a+x.imp,0);
   const ms=db.mov.filter(x=>paid(x)&&pd(x.d).getFullYear()===y),E=somma(ms,'E'),U=somma(ms,'U');
   $('mnM').textContent=y;$('mnN').textContent=ms.length+(ms.length===1?' movimento':' movimenti');$('mnO').hidden=y===oy;$('mnO').textContent='Torna al '+oy;
-  $('repKpi').innerHTML=`<div class="kpi"><small><span class="dot" style="background:var(--green)"></span>Entrate</small><strong>${eu(E)}</strong></div><div class="kpi"><small><span class="dot" style="background:var(--red)"></span>Uscite</small><strong>${eu(U)}</strong></div><p class="msal"><span>${E-U<0?'Speso più di quanto entrato':'Rimasto'}</span><b${E-U<0&&!hideAmt?' style="color:var(--red)"':''}>${sg(E-U)}</b></p>`;
+  $('repKpi').innerHTML=`<div class="kpi tap" data-list="yE" role="button" tabindex="0"><small><span class="dot" style="background:var(--green)"></span><span class="kl">Entrate</span><span class="go" aria-hidden="true">›</span></small><strong>${eu(E)}</strong></div><div class="kpi tap" data-list="yU" role="button" tabindex="0"><small><span class="dot" style="background:var(--red)"></span><span class="kl">Uscite</span><span class="go" aria-hidden="true">›</span></small><strong>${eu(U)}</strong></div><p class="msal"><span>${E-U<0?'Speso più di quanto entrato':'Rimasto'}</span><b${E-U<0&&!hideAmt?' style="color:var(--red)"':''}>${sg(E-U)}</b></p>`;
   const rows=[];for(let m=0;m<12;m++){const l=ms.filter(x=>pd(x.d).getMonth()===m);if(l.length)rows.push({m,e:somma(l,'E'),u:somma(l,'U')})}
   const mx=Math.max(1,...rows.map(r=>Math.max(r.e,r.u)));
   $('repMesi').innerHTML=rows.reverse().map(r=>`<button class="yrow" data-ym="${y}-${r.m}"><span class="yh"><b>${MESI[r.m][0].toUpperCase()+MESI[r.m].slice(1)}</b><b style="color:${hideAmt?'inherit':r.e-r.u<0?'var(--red)':'var(--green)'}">${sg(r.e-r.u)} <span class="cgo" aria-hidden="true">›</span></b></span>${[['Entrate',r.e,'--green'],['Uscite',r.u,'--red']].map(([n,v,c])=>`<span class="yl"><span>${n}</span><span class="yb"><i style="width:${hideAmt?0:v/mx*100}%;background:var(${c})"></i></span><span>${eu(v)}</span></span>`).join('')}</button>`).join('')||`<p class="empty">Nessun movimento nel ${y}.</p>`;
-  const t=rep.t,suoi=ms.filter(x=>x.t===t);$('repTit').textContent='Categorie del '+y;
-  document.querySelectorAll('#repSeg button').forEach(b=>{b.classList.toggle('on',b.dataset.t===t);b.setAttribute('aria-pressed',b.dataset.t===t)});$('repHint').hidden=!suoi.length;
-  torta('repCat',suoi,hideAmt,`Nessun${t==='E'?"'entrata":"'uscita"} nel ${y}.`,t);
+  $('repT').hidden=!U;$('repTit').textContent='Spese del '+y;torta('repCat',ms.filter(x=>x.t==='U'),hideAmt,'');
 }
-$('repSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){rep.t=b.dataset.t;renderRep()}});
 ['repMesi','bars'].forEach(i=>$(i).addEventListener('click',e=>{const b=e.target.closest('[data-ym]');if(!b)return;const [y,m]=b.dataset.ym.split('-').map(Number);cur=new Date(y,m,1);go('mov')}));
 let hideAmt=false;try{hideAmt=localStorage.getItem('casainordine.nascondi')==='1'}catch(e){}
 function applyHide(){$('eye').hidden=view==='scad'||view==='doc'||view==='mov';$('eyeIc').innerHTML=hideAmt?'<path d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.9 8.3 2 12 2 12s3.5 7 10 7c1.9 0 3.5-.6 4.9-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>':'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';$('eye').setAttribute('aria-label',hideAmt?'Mostra gli importi':'Nascondi gli importi');$('eye').setAttribute('aria-pressed',hideAmt);
