@@ -394,7 +394,7 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
   <button class="menu-it" id="mExp"><span class="ic" style="background:var(--pri-t);color:var(--pri-ink)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 19h14"/></svg></span><span class="t">Esporta backup<small>Salva un file con tutti i dati</small></span></button>
   <button class="menu-it" id="mImp"><span class="ic" style="background:var(--pri-t);color:var(--pri-ink)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 19h14"/></svg></span><span class="t">Importa backup<small>Ripristina i dati da un file salvato</small></span></button>
   <button class="menu-it" id="mShare"><span class="ic" style="background:var(--acc-t);color:#B87A12"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg></span><span class="t">Consiglia a un amico<small>Manda il link o fai inquadrare il codice QR</small></span></button>
-  <a class="menu-it" id="mHelp" href="mailto:casainordine.app@gmail.com?subject=Casa%20in%20Ordine%3A%20supporto" style="text-decoration:none;color:inherit"><span class="ic" style="background:var(--pri-t);color:var(--pri-ink)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><span class="t">Supporto<small>Dubbi, problemi o idee? Scrivimi a casainordine.app@gmail.com</small></span></a>
+  <a class="menu-it" id="mHelp" href="mailto:casainordine.app@gmail.com?subject=Casa%20in%20Ordine%3A%20supporto" style="text-decoration:none;color:inherit"><span class="ic" style="background:var(--pri-t);color:var(--pri-ink)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><span class="t">Supporto<small>Per dubbi, problemi o idee: casainordine.app@gmail.com</small></span></a>
   <button class="menu-it danger" id="mDel"><span class="ic" style="background:#FDECEC"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D9534F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg></span><span class="t">Ricomincia da zero<small>Cancella tutti i dati e torna alla schermata iniziale</small></span></button>
   <input type="file" id="impFile" accept=".json,application/json" hidden>
   <p class="note" id="iosHint" hidden>Su iPhone installa l'app: tocca Condividi e poi "Aggiungi alla schermata Home". Usata solo da Safari, se non la apri per 7 giorni Safari può cancellarne i dati. L'app installata ha una memoria separata: per portare i dati, esporta il backup qui e importalo nell'app, oppure accedi con Google.</p>
@@ -428,7 +428,7 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
   <div class="two"><div><label for="dScad">Scadenza</label><input class="field" type="date" id="dScad"></div><div><label for="dAnt">Promemoria <span style="color:var(--muted);font-weight:400">(facoltativo)</span></label><select class="field" id="dAnt"><option value="30">30 giorni prima</option><option value="60" selected>60 giorni prima</option><option value="90">90 giorni prima</option></select></div></div>
   <label>Foto fronte e retro, o PDF</label><div class="attlist" id="dAtt"></div><input type="file" id="dFile" accept="image/*,application/pdf" multiple hidden>
   <label for="dNote">Note</label><input class="field" id="dNote" placeholder="es. rilasciata dal Comune di…">
-  <p class="hint" id="dPinHint"><span>Consiglio: proteggi i documenti con un PIN, dal tasto in alto nella sezione Documenti.</span></p>
+  <p class="hint" id="dPinHint"><span>È consigliato proteggere i documenti con un PIN, dal tasto in alto nella sezione Documenti.</span></p>
   <button class="save" id="dSave">Salva documento</button>
 </div>
 <div class="sheet-bg" id="bgB" style="z-index:30"></div>
@@ -1070,7 +1070,7 @@ async function renderDoc(){
   let banner=!pinOn()&&list.length?`<div class="card warnline">${ico('lock','#B87A12',18)}<p>I documenti non sono protetti da PIN. <button class="lnkin" id="dPin2">Imposta un PIN</button></p></div>`:'';
   const pv=db.vault&&db.vault.prev,vecchi=pv?(await staleRecs()).filter(r=>r.kid===pv.kid&&list.some(d=>d.id===r.id)).length:0;
   if(vecchi)banner=`<div class="card warnline">${ico('lock','#B87A12',18)}<p>${vecchi===1?'Un documento è ancora protetto':vecchi+' documenti sono ancora protetti'} dal PIN precedente. <button class="lnkin" id="dOldPin">Scrivi il vecchio PIN</button></p></div>`+banner;
-  if(!list.length){el.innerHTML=`<div class="card"><p class="empty">Nessun documento. Tocca <b>+</b> per aggiungere carta d'identità, patente, passaporto o tessera sanitaria, con le foto fronte e retro.</p><p class="empty">${pinOn()?'Sono protetti dal tuo PIN.':'Ti consigliamo di proteggerli con un PIN.'}</p></div>`;bindDocTools();return}
+  if(!list.length){el.innerHTML=`<div class="card"><p class="empty">Nessun documento. Tocca <b>+</b> per aggiungere carta d'identità, patente, passaporto o tessera sanitaria, con le foto fronte e retro.</p><p class="empty">${pinOn()?'Sono protetti dal tuo PIN.':'È consigliato proteggerli con un PIN.'}</p></div>`;bindDocTools();return}
   const groups={};list.forEach(d=>(groups[d.chi||'Senza intestatario']=groups[d.chi||'Senza intestatario']||[]).push(d));
   const rows=[];for(const [chi,l] of Object.entries(groups)){let h=`<p class="day">${esc(chi)}</p><div class="card" style="padding:4px 16px;margin-bottom:6px">`;
     for(const d of l){let c={num:'',files:[]};try{c=await getDoc(d.id)}catch(e){}const t=dtOf(d),g=d.scad?gg(d.scad):null;
@@ -1167,7 +1167,7 @@ function pinSheet(){
   if(locked()){toast('Sblocca prima i documenti');return}
   const on=pinOn();$('pinTitle').textContent=on?'PIN dei documenti':'Imposta un PIN';
   $('pinBody').innerHTML=on?`<p class="empty">I documenti sono cifrati con il tuo PIN, su questo dispositivo e su Google Drive.</p><button class="save" id="pinChange">Cambia PIN</button><button class="save" id="pinCode" style="background:var(--pri-t);color:var(--pri-ink);margin-top:10px">Nuovo codice di recupero</button>${pkOk()?(pkGet()?`<button class="save" id="pkOff" style="background:var(--pri-t);color:var(--pri-ink);margin-top:10px">Disattiva lo sblocco con impronta</button>`:`<button class="save" id="pkOn" style="background:var(--pri-t);color:var(--pri-ink);margin-top:10px">Sblocca con impronta su questo dispositivo</button>`):''}<button class="lnk" id="pinOff" style="width:100%;color:var(--red)">Togli il PIN</button>`
-   :`<div class="warn"><span>Con il PIN numero, note e foto dei documenti vengono <b>cifrati</b>: nessuno può leggerli senza PIN, nemmeno da Google Drive. Subito dopo ti diamo un <b>codice di recupero</b> da conservare: serve se dimentichi il PIN. Usa almeno 6 cifre.</span></div>`+PINF('Imposta il PIN');
+   :`<div class="warn"><span>Con il PIN numero, note e foto dei documenti vengono <b>cifrati</b>: nessuno può leggerli senza PIN, nemmeno da Google Drive. Subito dopo compare un <b>codice di recupero</b> da conservare: serve se dimentichi il PIN. Usa almeno 6 cifre.</span></div>`+PINF('Imposta il PIN');
   if(on){$('pinChange').onclick=()=>{closeSh('P');setTimeout(()=>askPinFor('change'),260)};
     $('pinCode').onclick=()=>{closeSh('P');setTimeout(()=>askPinFor('code'),260)};
     if($('pkOn'))$('pkOn').onclick=()=>{closeSh('P');setTimeout(()=>askPinFor('pk'),260)};
@@ -1188,7 +1188,7 @@ function bindPinForm(done){$('pinF').onsubmit=async e=>{e.preventDefault();const
   if(!/^\d{6,}$/.test(a)){toast('Il PIN deve avere almeno 6 cifre, solo numeri');return}if(a!==b){toast('I due PIN non coincidono');return}
   $('pinF').querySelector('button').textContent='Un attimo…';await done(a)}}
 function showCode(code,first){$('pinTitle').textContent='Il tuo codice di recupero';
-  $('pinBody').innerHTML=`<p class="empty">Se dimentichi il PIN, con questo codice riapri i documenti e ne scegli uno nuovo. <b>Salvalo adesso</b>: per sicurezza non lo mostreremo più.</p>
+  $('pinBody').innerHTML=`<p class="empty">Se dimentichi il PIN, con questo codice riapri i documenti e ne scegli uno nuovo. <b>Salvalo adesso</b>: per sicurezza non verrà più mostrato.</p>
    <div class="codebox mono" id="codeTxt">${code}</div>
    <button class="save" id="codeCopy" style="background:var(--pri-t);color:var(--pri-ink)">Copia il codice</button>
    <p class="hint" style="margin-top:12px"><span>Puoi conservarlo nel gestore password di Google, scriverlo su un foglio da tenere in casa o salvarlo in un posto sicuro. Non tenerlo insieme ai documenti.</span></p>
@@ -1456,7 +1456,7 @@ async function sync(interactive){
   render();
 }
 async function connectGoogle(fromWelcome){
-  if(!GCID){toast('Accesso Google: lo attiviamo alla pubblicazione');return}
+  if(!GCID){toast('Accesso Google non ancora attivo');return}
   try{
     await token('select');
     const me=((await (await gf('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')).json()).user)||{};
