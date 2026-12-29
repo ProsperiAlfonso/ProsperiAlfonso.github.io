@@ -566,30 +566,30 @@ function badge(g,kind){
   return `<div class="badge" style="background:${c[0]};color:${c[1]}"><b>${g}</b><small>giorni</small></div>`;
 }
 const SCOL='#D9534F',ACOL='#2B68B0';
-function dueRow(x,withCal){const g=x.g!=null?x.g:gg(x.d),e=x.t==='E',am=`${e?'+':'−'} ${hideAmt?'•••• €':eur(x.imp)}`,lb=`<span style="color:${e?'#1E8A55':'#D9534F'};font-weight:600">${e?'da incassare':'da pagare'}</span>`;return `<div class="alert" data-mv="${esc(x.id)}">${badge(g,'S')}<p>${esc(mvName(x))}<small>${withCal?`<b class="amt ${e?'e':''}" style="color:${e?'var(--green)':'var(--navy)'}">${am}</b> · `:''}${lb} · ${fd(x.d)}</small></p>${withCal?`<button class="cal" data-ics="${esc(x.id)}">Calendario</button>`:`<span class="amt ${e?'e':''}">${am}</span>`}</div>`}
+function dueRow(x,withCal){const g=x.g!=null?x.g:gg(x.d),e=x.t==='E',am=`${e?'+':'−'} ${hideAmt?'•••• €':eur(x.imp)}`,lb=`<span style="color:${e?'#1E8A55':'#D9534F'};font-weight:600">${e?'da incassare':'da pagare'}</span>`;return `<div class="alert" data-mv="${esc(x.id)}">${badge(g,'S')}<p>${esc(mvName(x))}<small>${withCal?`<b class="amt ${e?'e':''}" style="color:${e?'var(--green)':'var(--navy)'}">${am}</b> · `:''}${lb} · ${fd(x.d)}</small></p>${withCal?(x.prev?'':`<button class="cal" data-ics="${esc(x.id)}">Calendario</button>`):`<span class="amt ${e?'e':''}">${am}</span>`}</div>`}
 function itemsOf(d){
   return {
-    sc:db.scad.filter(s=>s.d===d),
+    sc:[...db.scad.filter(s=>s.d===d),...serie(db.scad,d,d)],
     ap:db.app.filter(a=>a.d===d).sort((a,b)=>(a.ora||'').localeCompare(b.ora||'')),
-    mv:db.mov.filter(m=>m.d===d).sort((a,b)=>(paid(a)?1:0)-(paid(b)?1:0))
+    mv:[...db.mov.filter(m=>m.d===d),...serie(daFare(),d,d)].sort((a,b)=>(paid(a)?1:0)-(paid(b)?1:0))
   };
 }
 function appRow(a,withDate){
   const meta=[a.ora?`<span>${ico('clock','#5F7089',13)}${esc(a.ora)}</span>`:'',a.luogo?`<span>${ico('pin','#5F7089',13)}${esc(a.luogo)}</span>`:'',withDate?`<span>${fd(a.d)}</span>`:''].join('');
   return `<div class="row" data-ap="${esc(a.id)}"><div class="ic" style="background:${tint(ACOL)}">${ico('event',ACOL)}</div><div class="t">${esc(a.tit)}<div class="meta">${meta}</div>${a.nota?`<small>${esc(a.nota)}</small>`:''}</div><button class="cal" data-ics="${esc(a.id)}">Calendario</button></div>`;
 }
-const movRow=(x,mask)=>{const c=x.t==='E'?ce(x.cat):cu(x.cat),pl=!paid(x),bf=bolTipo(x),ic=bf?[bf.i,bf.c]:[c[1],c[2]];return `<div class="row" data-mv="${esc(x.id)}"><div class="ic" style="background:${tint(ic[1])}">${ico(ic[0],ic[1])}</div><div class="t">${esc(mvName(x))}${pl?`<span class="tag" style="${x.t==='E'?'background:#E3F3EC;color:#1B7A4B':'background:#FDECEC;color:#D9534F'}">${x.t==='E'?'da incassare':'da pagare'}</span>`:''}<small>${c[0]}${spSub(x)}${pl?' · scade il '+fd(x.d):''}</small></div><div class="amt ${x.t==='E'?'e':''} ${pl?'pl':''}">${x.t==='E'?'+':'−'} ${(mask?'•••• €':eur(x.imp))}</div></div>`};
+const movRow=(x,mask)=>{const c=x.t==='E'?ce(x.cat):cu(x.cat),pl=!paid(x),bf=bolTipo(x),ic=bf?[bf.i,bf.c]:[c[1],c[2]];return `<div class="row" data-mv="${esc(x.id)}"><div class="ic" style="background:${tint(ic[1])}">${ico(ic[0],ic[1])}</div><div class="t">${esc(mvName(x))}${pl?`<span class="tag" style="${x.t==='E'?'background:#E3F3EC;color:#1B7A4B':'background:#FDECEC;color:#D9534F'}">${x.t==='E'?'da incassare':'da pagare'}</span>`:''}<small>${c[0]}${spSub(x)}${pl?(x.prev?' · si ripete, '+fd(x.d):' · scade il '+fd(x.d)):''}</small></div><div class="amt ${x.t==='E'?'e':''} ${pl?'pl':''}">${x.t==='E'?'+':'−'} ${(mask?'•••• €':eur(x.imp))}</div></div>`};
 // elenco delle voci dietro a Entrate e Uscite della home: m = mese scelto, g = ultimi 30 giorni; E entrate, U uscite
 let lista=null;
 // f = da saldo di oggi a saldo tra 30 giorni, voce per voce, con il saldo che resta dopo ognuna
 function renderFut(){const eu=v=>hideAmt?'•••• €':(v<0?'−':'')+eur(Math.abs(v)),rosso=v=>v<0&&!hideAmt?' style="color:var(--red)"':'';
-  const op=db.mov.filter(x=>!paid(x)&&gg(x.d)<=30).sort((a,b)=>a.d.localeCompare(b.d)),oggi=contoNow();let s=oggi,E=0,U=0;
+  const op=aperte().filter(x=>gg(x.d)<=30).sort((a,b)=>a.d.localeCompare(b.d)),oggi=contoNow();let s=oggi,E=0,U=0;
   const righe=op.map(x=>{const e=x.t==='E',c=e?ce(x.cat):cu(x.cat),bf=bolTipo(x),ic=bf?[bf.i,bf.c]:[c[1],c[2]],g=gg(x.d);if(e){s+=x.imp;E+=x.imp}else{s-=x.imp;U+=x.imp}s=Math.round(s*100)/100;
     return `<div class="row" data-mv="${esc(x.id)}"><div class="ic" style="background:${tint(ic[1])}">${ico(ic[0],ic[1])}</div><div class="t">${esc(mvName(x))}<small>${g<0?'<span style="color:var(--red)">scaduta il '+fd(x.d)+'</span>':g===0?'oggi':g===1?'domani':fd(x.d)}</small></div><div class="amt ${e?'e':''}" style="text-align:right">${e?'+':'−'} ${hideAmt?'•••• €':eur(x.imp)}<small class="resta">saldo <span${rosso(s)}>${eu(s)}</span></small></div></div>`}).join('');
   $('lsBody').innerHTML=`<h4>Saldo tra 30 giorni</h4><div class="futr"><span>Sul conto oggi</span><b>${eu(oggi)}</b></div>${righe}
     <div class="futr sep"><span>Entrate previste</span><b style="color:var(--green)">+ ${eu(E)}</b></div><div class="futr"><span>Uscite previste</span><b>− ${eu(U)}</b></div>
     <div class="futr tot"><span>Saldo tra 30 giorni</span><b${rosso(s)}>${eu(s)}</b></div>
-    <p class="note" style="margin:10px 0 0">Conta le voci da pagare e da incassare che hai inserito, fino al ${fd(iso(new Date(today0().getFullYear(),today0().getMonth(),today0().getDate()+30)))}.</p><button class="lnk" id="lsX" style="width:100%">Chiudi</button>`;$('lsX').onclick=chiudiLista}
+    <p class="note" style="margin:10px 0 0">Conta le voci da pagare e da incassare che hai inserito, comprese quelle che si ripetono, fino al ${fd(iso(new Date(today0().getFullYear(),today0().getMonth(),today0().getDate()+30)))}.</p><button class="lnk" id="lsX" style="width:100%">Chiudi</button>`;$('lsX').onclick=chiudiLista}
 const FR='<svg class="fr2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 // storico di una categoria: 12 mesi in un elenco unico; il grafico resta fermo in alto e segue il mese che si sta leggendo
 let stM='';
@@ -617,7 +617,14 @@ function stSegna(){document.querySelectorAll('#stk [data-stm]').forEach(b=>{cons
 function stVai(dolce){const g=$('lsBody').querySelector(`[data-g="${stM}"]`),primo=$('lsBody').querySelector('.sg');if(g)$('sheetL').scrollTo({top:g===primo?0:g.offsetTop-$('stk').offsetHeight+1,behavior:dolce?'smooth':'auto'})}
 $('sheetL').addEventListener('scroll',()=>{if(!lista||lista[0]!=='c'||!$('stk'))return;const y=$('stk').getBoundingClientRect().bottom+2;let k=null;$('lsBody').querySelectorAll('.sg').forEach((g,n)=>{if(!n||g.getBoundingClientRect().top<=y)k=+g.dataset.g});if(k!==null&&k!==stM){stM=k;stSegna()}},{passive:true});
 addEventListener('resize',()=>{if(lista&&lista[0]==='c')renderStorico()});
-function inArrivo(t,y,mo){const n=new Date(),m0=iso(new Date(n.getFullYear(),n.getMonth(),1)),ora=y===n.getFullYear()&&mo===n.getMonth();return db.mov.filter(x=>!paid(x)&&x.t===t&&(inMonth(x,y,mo)||(ora&&x.d<m0))).sort((a,b)=>a.d.localeCompare(b.d))}
+// prossime volte di una voce che si ripete, calcolate al momento e mai salvate: quella vera nasce quando si paga o incassa la precedente
+// solo da oggi in poi: le volte passate non si inventano. da, a: estremi compresi (aaaa-mm-gg)
+function serie(l,da,a){const oggi=iso(new Date()),o=[];if(da<oggi)da=oggi;l.forEach(x=>{if(!x.rip)return;const gr=giornoOrig(x,x.d);let d=x.d;for(let i=0;i<3000;i++){const n=addRip(d,x.rip,gr);if(!(n>d)||n>a)break;d=n;if(d>=da)o.push({...x,d,prev:1})}});return o}
+const daFare=()=>db.mov.filter(x=>!paid(x));
+const ripetute=(l,y,mo)=>serie(l,iso(new Date(y,mo,1)),iso(new Date(y,mo+1,0)));
+// voci ancora aperte, più le ripetizioni che cadono nei prossimi 30 giorni
+function aperte(){const t=today0(),l=daFare();return [...l,...serie(l,'',iso(new Date(t.getFullYear(),t.getMonth(),t.getDate()+30)))]}
+function inArrivo(t,y,mo){const n=new Date(),m0=iso(new Date(n.getFullYear(),n.getMonth(),1)),ora=y===n.getFullYear()&&mo===n.getMonth();return [...db.mov.filter(x=>!paid(x)&&x.t===t&&(inMonth(x,y,mo)||(ora&&x.d<m0))),...ripetute(daFare(),y,mo).filter(x=>x.t===t)].sort((a,b)=>a.d.localeCompare(b.d))}
 function renderLista(){if(!lista)return;if(lista==='f')return renderFut();if(lista[0]==='c')return renderStorico();const t=lista[1],mese=lista[0]==='m',anno=lista[0]==='y',y=cur.getFullYear(),mo=cur.getMonth(),da=iso(new Date(Date.now()-30*864e5)),oggi=iso(new Date());
   const l=db.mov.filter(x=>paid(x)&&x.t===t&&(mese?inMonth(x,y,mo):anno?pd(x.d).getFullYear()===rep.y:x.d>da&&x.d<=oggi)).sort((a,b)=>b.d.localeCompare(a.d)),tot=l.reduce((a,x)=>a+x.imp,0),g={};
   l.forEach(x=>(g[x.d]=g[x.d]||[]).push(x));const att=mese?inArrivo(t,y,mo):[],nome=t==='E'?'Entrate':'Uscite',per=mese?MESI[mo]+' '+y:anno?rep.y:'ultimi 30 giorni';
@@ -645,7 +652,7 @@ function render(){renderLista();
   const msAll=db.mov.filter(x=>inMonth(x,y,mo)),ms=msAll.filter(paid);
   const E=ms.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0),U=ms.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0);
   if(view==='scad'){
-    const F=scadTab==='list'?scadF:'',nE=F==='E',qui=x=>scadTab==='list'||inMonth(x,y,mo),ns=(nE?0:db.scad.filter(qui).length)+db.mov.filter(x=>!paid(x)&&inF(x.t==='E',F)&&qui(x)).length; // l'elenco conta tutto quello che mostra, il calendario il mese
+    const F=scadTab==='list'?scadF:'',nE=F==='E',qui=x=>scadTab==='list'||inMonth(x,y,mo),ns=(nE?0:db.scad.filter(qui).length)+(scadTab==='list'?aperte():[...daFare().filter(qui),...ripetute(daFare(),y,mo)]).filter(x=>inF(x.t==='E',F)).length+(scadTab==='list'?0:ripetute(db.scad,y,mo).length); // l'elenco conta tutto quello che mostra, il calendario il mese
     $('saldoLbl').textContent=nE?'Entrate da incassare':F?(db.scad.length?'Uscite e scadenze':'Uscite da pagare'):scadTab==='list'?'Tutte le scadenze':'Scadenze di '+MESI[mo];document.querySelectorAll('#scadF button').forEach(b=>{const on=b.dataset.f===scadF;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
     $('saldo').innerHTML=`${ns}<span>${nE?(ns===1?'entrata':'entrate'):F&&!db.scad.length?(ns===1?'uscita':'uscite'):ns===1?'scadenza':'scadenze'}</span>`;
     document.querySelectorAll('#scadSeg button').forEach(b=>b.classList.toggle('on',b.dataset.k===scadTab));$('scadListPane').hidden=scadTab!=='list';$('scadCalPane').hidden=scadTab!=='cal';
@@ -654,18 +661,18 @@ function render(){renderLista();
   // con il saldo del conto inserito, in Riepilogo il numero grande è quanto c'è sul conto; il saldo del mese scende sotto
   {const c=db.conto,has=!!(c&&c.d),home=view==='home',big=home&&has,t=new Date(),isCur=y===t.getFullYear()&&mo===t.getMonth(),m0=iso(new Date(y,mo,1));
    const sg=v=>(v<0?'−':'+')+eur(Math.abs(v));
-   const pl=db.mov.filter(x=>!paid(x)&&(inMonth(x,y,mo)||(isCur&&x.d<m0))),plE=pl.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0),plU=pl.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0);
+   const pl=[...inArrivo('E',y,mo),...inArrivo('U',y,mo)],plE=pl.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0),plU=pl.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0);
    if(big){const v=contoNow();$('saldoLbl').innerHTML='Sul conto oggi <button class="cupd" id="cUpd">aggiorna</button>';{const t=(v<0?'−':'')+eur(Math.abs(v));$('saldo').textContent=t;$('saldo').className=t.length<9?'gr':t.length<11?'me':''}
      $('saldoConto').hidden=true;
      // in arrivo: le voci da pagare/incassare ancora aperte (tutte, non solo del mese), così si vede dove arriverà il conto
-     const op=db.mov.filter(x=>!paid(x)&&gg(x.d)<=30),oE=op.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0),oU=op.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0);
+     const op=aperte().filter(x=>gg(x.d)<=30),oE=op.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0),oU=op.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0);
      $('saldoPrev').hidden=true;$('saldoFut').hidden=!op.length;if(op.length)$('saldoFut').innerHTML=`<small>Saldo tra 30&nbsp;gg&nbsp;›</small><b class="pv">${(v+oE-oU<0?'−':'')+eur(Math.abs(v+oE-oU))}</b>`;
      $('cUpd').onclick=e=>{e.stopPropagation();contoSheet()}}
    else{$('saldo').className='';$('saldoFut').hidden=true;$('saldoConto').hidden=!home||has;if(home&&!has){$('saldoConto').innerHTML='<u>+ Inserisci il saldo del conto</u>';$('saldoConto').onclick=contoSheet}
      const pv=E-U+plE-plU,show=pl.length&&home;$('saldoPrev').hidden=!show;
      if(show)$('saldoPrev').innerHTML=`Dopo i pagamenti in scadenza: <b class="pv">${(pv>=0?'+':'')+eur(pv)}</b>`}}
   // da pagare / da incassare
-  {const pl=db.mov.filter(x=>!paid(x)).map(x=>({...x,g:gg(x.d)})).sort((a,b)=>a.g-b.g);
+  {const pl=aperte().map(x=>({...x,g:gg(x.d)})).sort((a,b)=>a.g-b.g);
    const near=pl.filter(x=>x.g<=30),tu=near.filter(x=>x.t==='U').reduce((a,b)=>a+b.imp,0),te=near.filter(x=>x.t==='E').reduce((a,b)=>a+b.imp,0);
    $('dueBody').innerHTML=`<div class="duekpi"><button class="kpi sm" data-due="E" aria-pressed="${dueT==='E'}"><small><span class="dot" style="background:var(--green)"></span>Entrate</small><strong class="dk">${eur(te)}</strong></button><button class="kpi sm" data-due="U" aria-pressed="${dueT==='U'}"><small><span class="dot" style="background:var(--red)"></span>Scadenze</small><strong class="dk">${eur(tu)}</strong></button></div>`;
    $('dueBody').querySelectorAll('[data-due]').forEach(b=>b.onclick=()=>{dueT=b.dataset.due;render();$('dueBody').querySelector(`[data-due=${dueT}]`).focus({preventScroll:true})})}
@@ -682,7 +689,7 @@ function render(){renderLista();
   $('bars').innerHTML=ser.map((s,i)=>`<button class="b" data-ym="${s.k}" aria-label="Movimenti di ${s.n}"><span class="pair"><i style="height:${s.e/mx*100}%;background:var(--green);opacity:${i===5?1:.55}"></i><i style="height:${s.u/mx*100}%;background:var(--red);opacity:${i===5?1:.55}"></i></span><small>${s.m}</small></button>`).join('');
   // scadenze + impegni futuri
   const sc=db.scad.map(s=>({...s,g:gg(s.d)})).sort((a,b)=>a.g-b.g);
-  const pm=db.mov.filter(x=>!paid(x)).map(x=>({...x,g:gg(x.d)}));
+  const pm=aperte().map(x=>({...x,g:gg(x.d)}));
   const ap=db.app.map(a=>({...a,g:gg(a.d)})).filter(a=>a.g>=0).sort((a,b)=>a.g-b.g||(a.ora||'').localeCompare(b.ora||''));
   const up=[...sc.filter(s=>s.g>=0).map(s=>({...s,k:'S'})),...pm.map(m=>({...m,k:'M',ant:m.ant!=null?m.ant:3}))].sort((a,b)=>a.g-b.g||(a.k==='A'?1:-1));
   const upRow=x=>x.k==='M'?dueRow(x):x.k==='S'
@@ -708,7 +715,7 @@ function render(){renderLista();
   const it=itemsOf(sel),dl=pd(sel).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}),gs=gg(sel);
   const when=gs===0?'oggi':gs===1?'domani':gs===-1?'ieri':gs>1?'tra '+gs+' giorni':gs*-1+' giorni fa';
   let body='';
-  body+=it.sc.map(s=>`<div class="row" data-sc="${esc(s.id)}"><div class="ic" style="background:${tint(SCOL)}">${ico(cs(s.cat)[1],SCOL)}</div><div class="t">${esc(s.tit)}<small>Scadenza · ${cs(s.cat)[0]}</small></div><button class="cal" data-ics="${esc(s.id)}">Calendario</button></div>`).join('');
+  body+=it.sc.map(s=>`<div class="row" data-sc="${esc(s.id)}"><div class="ic" style="background:${tint(SCOL)}">${ico(cs(s.cat)[1],SCOL)}</div><div class="t">${esc(s.tit)}<small>Scadenza · ${cs(s.cat)[0]}${s.prev?' · si ripete':''}</small></div>${s.prev?'':`<button class="cal" data-ics="${esc(s.id)}">Calendario</button>`}</div>`).join('');
   const out=it.mv.filter(m=>m.t==='U'&&paid(m));
   body+=it.mv.map(x=>movRow(x)).join('');
   if(out.length>1)body+=`<div class="row"><div class="t"><small>Totale spese del giorno</small></div><div class="amt">− ${eur(out.reduce((a,b)=>a+b.imp,0))}</div></div>`;
