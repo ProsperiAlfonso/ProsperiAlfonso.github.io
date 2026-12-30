@@ -1425,9 +1425,8 @@ function bancaPrep(rows){const used=new Set(),gd=(a,b)=>Math.abs((pd(a)-pd(b))/8
       if(dp){used.add(dp.id);it.pay=dp}
       else{const gi=base.find(m=>!used.has(m.id)&&!m.bk&&m.st!=='p'&&m.t===t&&Math.abs(m.imp-imp)<.005&&gd(m.d,r.d)<=5);if(gi){used.add(gi.id);it.gia=gi;it.on=false}}}
     return it});
-  const dates=rows.map(r=>r.d).sort(),bkd=base.filter(m=>m.bk).map(m=>m.d).sort().pop();
-  let da=bkd||(haConto()?db.conto.d:iso(new Date(new Date().getFullYear(),new Date().getMonth(),1)));
-  if(da<dates[0])da=dates[0];if(da>dates[dates.length-1])da=dates[0];
+  // si parte dalla prima data del file: quelli già importati vengono saltati da soli
+  const dates=rows.map(r=>r.d).sort(),da=dates[0];
   bk={items,da,min:dates[0],max:dates[dates.length-1]}}
 function bancaSheet(){const vis=bk.items.filter(i=>i.r.d>=bk.da&&!i.dup),dup=bk.items.filter(i=>i.r.d>=bk.da&&i.dup).length,sel=vis.filter(i=>i.on),eu=v=>hideAmt?'•••• €':eur(v);
   const rows=vis.map(i=>{const x=bk.items.indexOf(i),c=i.e?ce(i.cat):cu(i.cat),sub=i.pay?`<b style="color:var(--pri-ink)">Segna pagata: ${esc(mvName(i.pay))}</b>`:i.gia?`<b style="color:#B87A12">Forse già inserito: ${esc(mvName(i.gia))}</b>`:c[0];
