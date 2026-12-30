@@ -392,7 +392,7 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
   <button class="menu-it" id="mInst" hidden><span class="ic" style="background:var(--pri-t);color:var(--pri-ink)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M12 8v6M9 11.5l3 3 3-3"/></svg></span><span class="t">Installa sul telefono<small>Aggiunge l'icona alla schermata Home</small></span></button>
   <button class="menu-it" id="mOut" hidden><span class="ic" style="background:var(--pri-t);color:var(--pri-ink)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg></span><span class="t">Scollega Google<small>Esci dall'account su questo dispositivo</small></span></button>
   <button class="menu-it" id="mConto"><span class="ic" style="background:var(--pri-t);color:var(--pri-ink)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><span class="t">Aggiorna il saldo<small>Scrivi quanto hai oggi sul conto: l'app tiene il conto da qui in poi</small></span></button>
-  <button class="menu-it" id="mBanca"><span class="ic" style="background:var(--pri-t);color:var(--pri-ink)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg></span><span class="t">Importa movimenti dalla banca<small>Carica il file QIF scaricato dall'home banking</small></span></button>
+  <button class="menu-it" id="mBanca"><span class="ic" style="background:var(--pri-t);color:var(--pri-ink)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg></span><span class="t">Importa movimenti dalla banca<small>Carica il file QIF, Excel o CSV dell'home banking</small></span></button>
   <button class="menu-it" id="mExp"><span class="ic" style="background:var(--pri-t);color:var(--pri-ink)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 19h14"/></svg></span><span class="t">Esporta backup<small>Salva un file con tutti i dati</small></span></button>
   <button class="menu-it" id="mImp"><span class="ic" style="background:var(--pri-t);color:var(--pri-ink)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 19h14"/></svg></span><span class="t">Importa backup<small>Ripristina i dati da un file salvato</small></span></button>
   <button class="menu-it" id="mShare"><span class="ic" style="background:var(--acc-t);color:#B87A12"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg></span><span class="t">Consiglia a un amico<small>Manda il link o fai inquadrare il codice QR</small></span></button>
@@ -1405,6 +1405,8 @@ function bkNome(r){const m=r.m,x=(re)=>{const k=m.match(re);return k?k[1].trim()
   if(/^paypal\b/i.test(n))return 'PayPal';if(/^amazon\b/i.test(n))return 'Amazon';
   // via la località che la banca attacca al nome del negozio (Loc.roseto Degli Ab ... Esercente: Md Roseto Degli Abruzz)
   const loc=(m.match(/Loc\.\s*([a-zà-ù']{3,})/i)||[])[1];if(loc){const j=n.toLowerCase().lastIndexOf(' '+loc.toLowerCase());if(j>1)n=n.slice(0,j)}
+  // file senza causale (molti Excel e CSV): si pulisce la descrizione da diciture, date e numeri di carta
+  if(!n&&!r.p)n=m.replace(/\b(pagamento|pagam\.?|pag\.?|acquisto|operazione)\s*(pos|carta|bancomat|mastercard|maestro|visa|contactless|online)?\b\.?/gi,' ').replace(/\b(carta|card|n\.?\s*carta)\s*[:n.]?\s*[\d*x ]{4,}/gi,' ').replace(/\d{1,2}[\/.\-]\d{1,2}([\/.\-]\d{2,4})?|\d{1,2}[.:]\d{2}|\d{5,}/g,' ').replace(/["*]/g,' ').replace(/\s+/g,' ').trim().split(' ').slice(0,4).join(' ');
   return bkTitle(n||r.p||'Movimento banca').slice(0,40)}
 const BK_U=[['online',/paypal|amazon|ebay|klarna|scalapay|google store|google \*|aliexpress|temu|shein|zalando|apple\.com|app store/],
   ['banca',/findomestic|agos|compass|cofidis|younited|santander consumer|fiditalia|prestito|finanziam/],
@@ -1433,7 +1435,11 @@ let bk=null;
 function bancaPrep(rows){const used=new Set(),gd=(a,b)=>Math.abs((pd(a)-pd(b))/864e5),base=db.demo?[]:db.mov,keys=new Set(base.map(m=>m.bk).filter(Boolean));
   // l'app impara: se un movimento con lo stesso nome ha già una categoria scelta, usa quella
   const nota={};base.forEach(m=>{if(m.n&&m.cat){const q=m.t+'|'+m.n.toLowerCase();if(!nota[q]||quando(m)>=quando(nota[q]))nota[q]=m}});
-  const items=rows.map(r=>{const e=r.v>0,imp=Math.abs(r.v),n=bkNome(r),k=bkKey(r),gia=nota[(e?'E':'U')+'|'+n.toLowerCase()];const it={r,e,imp,n,cat:gia&&(e?CE:CU)[gia.cat]?gia.cat:bkCat(r,n,e),k,dup:keys.has(k),on:true};
+  // già importati da un altro formato (QIF, Excel, CSV): stessa data, stesso importo, tante volte quante sono già nell'app
+  const pool={},pk=(d,t,imp)=>d+'|'+t+'|'+imp.toFixed(2);base.forEach(m=>{if(m.bk){const q=pk(m.d,m.t,m.imp);pool[q]=(pool[q]||0)+1}});
+  rows.forEach(r=>{if(keys.has(bkKey(r))){const q=pk(r.d,r.v>0?'E':'U',Math.abs(r.v));if(pool[q])pool[q]--}});
+  const items=rows.map(r=>{const e=r.v>0,imp=Math.abs(r.v),n=bkNome(r),k=bkKey(r),gia=nota[(e?'E':'U')+'|'+n.toLowerCase()];let dup=keys.has(k);if(!dup){const q=pk(r.d,e?'E':'U',imp);if(pool[q]){pool[q]--;dup=true}}
+    const it={r,e,imp,n,cat:gia&&(e?CE:CU)[gia.cat]?gia.cat:bkCat(r,n,e),k,dup,on:true};
     if(!it.dup){const t=e?'E':'U';
       // una voce "da pagare" con lo stesso importo vicino a quella data: si segna pagata invece di aggiungerne un'altra
       const dp=base.find(m=>!used.has(m.id)&&m.st==='p'&&m.t===t&&Math.abs(m.imp-imp)<.005&&gd(m.d,r.d)<=10);
@@ -1466,12 +1472,72 @@ function bancaSheet(){const vis=bk.items.filter(i=>i.r.d>=bk.da&&!i.dup),dup=bk.
     if(haConto()){const ora=contoNow();if(Math.abs(ora-prima)>.004)setTimeout(()=>ask('Il saldo ora è '+eur(ora),'Prima era '+eur(prima)+': è cambiato perché l\'app ha aggiunto le entrate e tolto le uscite importate con data dopo il '+fd(db.conto.d)+', il giorno in cui avevi scritto il saldo. Coincide con quello che vedi nell\'app della banca? Se no, scrivi quello giusto: puoi anche rimettere quello di prima.','Sì, coincide',null,false,contoSheet,'Correggi il saldo'),2400)}
     else setTimeout(()=>ask('Scrivi il saldo del conto','Per far tornare i conti con la banca, scrivi il saldo che vedi oggi nell\'home banking: da lì in poi l\'app aggiunge e toglie i movimenti nuovi.','Scrivi il saldo',contoSheet,false,null,'Più tardi'),2400)};
   openSh('M')}
-$('mBanca').onclick=()=>{closeMenu();ask('Importa movimenti dalla banca','Nell\'home banking apri la lista dei movimenti del conto e salvala in formato QIF (a volte si chiama Money o Quicken). Poi scegli qui quel file: viene letto solo su questo dispositivo, non va da nessuna parte.','Scegli il file',()=>$('bancaFile').click(),false,null,'Annulla')};
+$('mBanca').onclick=()=>{closeMenu();ask('Importa movimenti dalla banca','Nell\'home banking scarica la lista dei movimenti del conto in formato QIF (detto anche Money o Quicken), Excel o CSV. Se c\'è, è consigliato il QIF: è uguale per tutte le banche. Il file viene letto solo su questo dispositivo, non va da nessuna parte.','Scegli il file',()=>$('bancaFile').click(),false,null,'Annulla')};
 $('bancaFile').onchange=e=>{const f=e.target.files[0];$('bancaFile').value='';if(!f)return;
+  const fatto=rows=>{if(!rows.length){toast('Non trovo movimenti nel file: prova il formato QIF, se la banca lo offre');return}bancaPrep(rows);setTimeout(bancaSheet,150)};
   const leggi=(cod,cb)=>{const r=new FileReader();r.onload=()=>cb(String(r.result||''));r.onerror=()=>toast('Non riesco a leggere il file');r.readAsText(f,cod)};
-  leggi('utf-8',t=>{const go2=t=>{if(!/^\s*!Type:/i.test(t)){toast('Non è un file QIF: nell\'home banking scegli QIF, non Excel o PDF');return}
-      const rows=qifParse(t);if(!rows.length){toast('Nel file non ci sono movimenti');return}bancaPrep(rows);setTimeout(bancaSheet,150)};
-    if(t.includes('\uFFFD'))leggi('windows-1252',go2);else go2(t)})};
+  const testo=()=>leggi('utf-8',t=>{const go2=t=>{if(/^\s*!Type:/i.test(t))return fatto(qifParse(t));
+      if(/^\s*%PDF/.test(t)){toast('Il PDF non si può leggere: scarica i movimenti in QIF, Excel o CSV');return}
+      if(/<table/i.test(t))return fatto(tabRows(htmlGrid(t)));fatto(tabRows(csvGrid(t)))};
+    if(t.includes('\uFFFD'))leggi('windows-1252',go2);else go2(t)});
+  const r=new FileReader();r.onload=async()=>{const b=r.result,h=new Uint8Array(b.slice(0,8));
+    if(h[0]===0x50&&h[1]===0x4b){try{fatto(tabRows(await xlsxGrid(b)))}catch(x){toast('Non riesco a leggere questo Excel: prova a salvarlo come CSV, o scegli QIF')}return}
+    if(h[0]===0xD0&&h[1]===0xCF){toast('È un Excel del vecchio tipo (.xls): aprilo e salvalo come .xlsx o CSV, oppure scegli QIF');return}
+    testo()};r.onerror=()=>toast('Non riesco a leggere il file');r.readAsArrayBuffer(f)};
+// ---- Excel e CSV: si cercano da soli le colonne di data, importo e descrizione
+function bkNum(x){if(typeof x==='number')return x;let t=String(x==null?'':x).replace(/[€\s\u00a0]|EUR/gi,'');if(!t)return NaN;let neg=false;
+  if(/^\(.*\)$/.test(t)){neg=true;t=t.slice(1,-1)}if(/-$/.test(t)){neg=true;t=t.slice(0,-1)}if(/^\+/.test(t))t=t.slice(1);
+  if(!/^-?[\d.,']+$/.test(t))return NaN;t=t.replace(/'/g,'');const c=t.lastIndexOf(','),d=t.lastIndexOf('.');
+  if(c>d)t=t.replace(/\./g,'').replace(',','.');else if(d>c&&c>=0)t=t.replace(/,/g,'');else if(d>=0&&c<0&&/^\-?\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');
+  const v=parseFloat(t);return neg?-v:v}
+function bkData(x,ser){if(x instanceof Date)return iso(x);if(typeof x==='number'){if(ser&&x>20000&&x<80000){const d=new Date(Date.UTC(1899,11,30)+Math.round(x)*864e5);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}return null}
+  const t=String(x||'').trim();let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/),a,b,y;if(m){y=+m[1];b=+m[2];a=+m[3]}
+  else{m=t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})(?:\s|$|T)/);if(!m)return null;a=+m[1];b=+m[2];y=+m[3];if(y<100)y+=2000;if(b>12&&a<=12)[a,b]=[b,a]}
+  const d=y+'-'+pad(b)+'-'+pad(a);return iso(pd(d))===d?d:null}
+function tabRows(g){g=g.map(r=>r.map(c=>typeof c==='string'?c.replace(/\s+/g,' ').trim():c));const H=s=>String(s||'').toLowerCase();
+  let hi=-1,col={};
+  for(let i=0;i<Math.min(g.length,60)&&hi<0;i++){const h=g[i].map(H);const f=re=>h.findIndex(x=>re.test(x));
+    const dt=h.map((x,j)=>[x,j]).filter(([x])=>/^data|date|^giorno|booking/.test(x));if(!dt.length)continue;
+    const dc=(dt.find(([x])=>/cont|regist|oper|book/.test(x)&&!/valut/.test(x))||dt.find(([x])=>!/valut/.test(x))||dt[0])[1];
+    const im=f(/importo|amount|ammontare|^valore|movimento\s*\(?€/),de=f(/dare|addebit|uscit|debit|prelev|^-$/),av=f(/avere|accredit|entrat|credit|versam|^\+$/);
+    if(im<0&&(de<0||av<0))continue;
+    const ft=re=>h.findIndex((x,j)=>re.test(x)&&!/^data|date|valut/.test(x)&&![dc,im,de,av].includes(j));const ca=ft(/causale|^tipo|operazione|categoria/),ds=ft(/descri|dettagl|beneficiar|memo|^note|controparte|esercente|motivo|riferim/);
+    hi=i;col={d:dc,im,de,av,ca,ds}}
+  const out=[];
+  if(hi<0){// niente intestazioni: si guarda il contenuto delle colonne
+    const n=Math.max(0,...g.map(r=>r.length)),sc=j=>{let d=0,v=0,l=0;g.forEach(r=>{const c=r[j];if(c==null||c==='')return;if(bkData(c,false))d++;else if(isFinite(bkNum(c)))v++;else l+=String(c).length});return {d,v,l}};
+    const s2=[...Array(n)].map((_,j)=>sc(j));const best=k=>s2.map((x,j)=>[x[k],j]).sort((a,b)=>b[0]-a[0])[0];
+    const bd=best('d'),bv=best('v'),bl=best('l');if(!bd||bd[0]<2||!bv||bv[0]<2)return out;col={d:bd[1],im:bv[1],de:-1,av:-1,ca:-1,ds:bl&&bl[0]?bl[1]:-1}}
+  const hd=hi>=0?H(g[hi][col.d]):'';
+  for(let i=hi+1;i<g.length;i++){const r=g[i];const d=bkData(r[col.d],true);if(!d)continue;let v;
+    if(col.im>=0)v=bkNum(r[col.im]);else{const a=bkNum(r[col.av]),b=bkNum(r[col.de]);v=(isFinite(a)?Math.abs(a):0)-(isFinite(b)?Math.abs(b):0)}
+    v=Math.round(v*100)/100;if(!isFinite(v)||!v)continue;
+    const p=col.ca>=0?String(r[col.ca]??''):'',m=col.ds>=0&&col.ds!==col.ca?String(r[col.ds]??''):'';
+    out.push({d,v,p:p.replace(/\s+/g,' ').trim(),m:m.replace(/\s+/g,' ').trim()})}
+  return out}
+function csvGrid(t){t=t.replace(/^\uFEFF/,'');const L=t.split(/\r?\n/).slice(0,40).join('\n');
+  const sep=[';',',','\t','|'].map(c=>[c,L.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];const g=[];let row=[],cel='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){cel+='"';i++}else q=false}else cel+=c}
+    else if(c==='"')q=true;else if(c===sep){row.push(cel);cel=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(cel);g.push(row);row=[];cel=''}else cel+=c}
+  row.push(cel);g.push(row);return g}
+function htmlGrid(t){const d=new DOMParser().parseFromString(t,'text/html');return [...d.querySelectorAll('tr')].map(tr=>[...tr.children].map(c=>c.textContent))}
+async function xlsxGrid(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw 0;const n=dv.getUint16(e+10,true);let o=dv.getUint32(e+16,true);const F={};
+  for(let k=0;k<n;k++){const m=dv.getUint16(o+10,true),cs=dv.getUint32(o+20,true),nl=dv.getUint16(o+28,true),xl=dv.getUint16(o+30,true),cl=dv.getUint16(o+32,true),lo=dv.getUint32(o+42,true);
+    const name=new TextDecoder().decode(u.subarray(o+46,o+46+nl));F[name]={m,cs,lo};o+=46+nl+xl+cl}
+  const get=async name=>{const f=F[name];if(!f)return null;const lo=f.lo,st=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=u.subarray(st,st+f.cs);
+    if(f.m===0)return new TextDecoder().decode(raw);const s=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(s).text()};
+  const X=t=>new DOMParser().parseFromString(t,'application/xml');
+  let sheet='xl/worksheets/sheet1.xml';if(!F[sheet])sheet=Object.keys(F).filter(k=>/^xl\/worksheets\/[^/]+\.xml$/.test(k)).sort()[0];if(!sheet)throw 0;
+  const ss=[],sx=await get('xl/sharedStrings.xml');if(sx)[...X(sx).getElementsByTagName('si')].forEach(si=>ss.push([...si.getElementsByTagName('t')].map(t=>t.textContent).join('')));
+  // celle con formato data: i numeri sono giorni dal 1900
+  const dateSt=new Set(),stx=await get('xl/styles.xml');if(stx){const d=X(stx),cf={};[...d.getElementsByTagName('numFmt')].forEach(f=>cf[f.getAttribute('numFmtId')]=f.getAttribute('formatCode'));
+    const xfs=d.getElementsByTagName('cellXfs')[0];if(xfs)[...xfs.getElementsByTagName('xf')].forEach((x,i)=>{const id=+x.getAttribute('numFmtId');if((id>=14&&id<=22)||(id>=45&&id<=47)||(cf[id]&&/[dy]/i.test(cf[id].replace(/\[[^\]]*\]|"[^"]*"/g,''))))dateSt.add(i)})}
+  const g=[];[...X(await get(sheet)).getElementsByTagName('row')].forEach(rw=>{const r=[];[...rw.getElementsByTagName('c')].forEach(c=>{const ref=c.getAttribute('r')||'',L=ref.replace(/\d+/g,'');let j=0;for(const ch of L)j=j*26+ch.charCodeAt(0)-64;j--;
+    const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0],val=v?v.textContent:'';let x;
+    if(t==='s')x=ss[+val];else if(t==='inlineStr')x=[...c.getElementsByTagName('t')].map(z=>z.textContent).join('');else if(t==='str'||t==='b'||t==='e')x=val;
+    else{x=val===''?'':+val;if(typeof x==='number'&&dateSt.has(+c.getAttribute('s'))){const d=new Date(Date.UTC(1899,11,30)+Math.round(x)*864e5);x=d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}}
+    r[j<0?r.length:j]=x});g.push([...r].map(c=>c===undefined?'':c))});return g}
 // ---- consiglia a un amico: link alla pagina di presentazione (spiega anche come installarla) e codice QR
 const SHARE_URL='https://prosperialfonso.com/casa-in-ordine.html',SHARE_TXT='Casa in Ordine: spese, scadenze, bollette e documenti di casa in un\'unica app. Gratis e senza pubblicità.';
 function copyLink(){const ok=()=>toast('Link copiato: incollalo dove vuoi');if(navigator.clipboard)navigator.clipboard.writeText(SHARE_URL).then(ok,()=>toast(SHARE_URL));else toast(SHARE_URL)}
