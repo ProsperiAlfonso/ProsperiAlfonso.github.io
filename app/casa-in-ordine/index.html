@@ -464,6 +464,11 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
 const P={
  cart:'<path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6.2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
  bolt:'<path d="M13 3 5 14h6l-1 7 8-11h-6l1-7z"/>',
+ cash:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/>',
+ bag:'<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>',
+ bank:'<path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',
+ piggy:'<path d="M4 17l5-5 4 4 7-7"/><path d="M15 9h5v5"/>',
+ swap:'<path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="m17 12 4 4-4 4"/><path d="M21 16H7"/>',
  home:'<path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>',
  shield:'<path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3z"/><path d="m9 12 2 2 4-4"/>',
  car:'<path d="M5 16V12l2-5h10l2 5v4"/><path d="M3 16h18v2H3z"/><circle cx="7.5" cy="18.5" r="1.5"/><circle cx="16.5" cy="18.5" r="1.5"/><path d="M5 12h14"/>',
@@ -491,7 +496,8 @@ const CU={
  assic:['Assicurazioni','shield','#5B6CD9'],auto:['Auto','car','#3A8FB7'],carb:['Carburante','fuel','#C9772B'],
  salute:['Salute','health','#E36F8E'],figli:['Scuola e figli','school','#8E6CD8'],sport:['Sport e svago','ball','#2DB3A0'],
  risto:['Ristoranti e bar','fork','#D9534F'],abbigl:['Abbigliamento','shirt','#B05FA8'],animali:['Animali','paw','#8D6E4E'],
- tasse:['Tasse','receipt','#5F7089'],altro:['Altro','dots','#A9B6C7']};
+ tasse:['Tasse','receipt','#5F7089'],contanti:['Contanti','cash','#4E9A5B'],online:['Acquisti online','bag','#E07B39'],
+ banca:['Banca e finanziamenti','bank','#6B7A90'],risp:['Risparmio e investimenti','piggy','#2F8F83'],trasf:['Trasferimenti e ricariche','swap','#7A5CC4'],altro:['Altro','dots','#A9B6C7']};
 const CE={stip:['Stipendio','wallet','#1E9E6A'],rimb:['Rimborsi','back','#2B68B0'],regali:['Regali','gift','#B05FA8'],altroE:['Altro','dots','#A9B6C7']};
 const CS={doc:['Documento','id','#2B68B0'],auto:['Auto','car','#3A8FB7'],fisco:['Fisco e tasse','receipt','#5F7089'],assic:['Assicurazione','shield','#5B6CD9'],casa:['Casa','home','#E0A030'],altro:['Altro','dots','#A9B6C7']};
 function parseImp(t){t=String(t||'').replace(/[\s€]/g,'');if(!t)return 0;
@@ -809,7 +815,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#addDay'))openSheet('
 // sostituisce (modifica) o aggiunge
 function put(arr,o){const i=editId?arr.findIndex(x=>x.id===editId):-1;if(i>=0){const old=arr[i],n={...old,...o,id:old.id,u:Date.now()};if(arr===db.mov)n.c=old.st==='p'&&o.st!=='p'?n.u:quando(old);if(o.d!==old.d){delete n.gr;delete n.na}arr[i]=n;return null}const id=uid(),u=Date.now(),n={...o,id,u};if(arr===db.mov)n.c=u;arr.push(n);return id}
 $('save').onclick=()=>{
-  let nuovo=null,msg='';const wasEdit=!!editId;
+  let nuovo=null,msg='',catPrima=null;const wasEdit=!!editId;
   if(tipo==='S'){if(!$('sTit').value.trim()||!$('sData').value){toast('Scrivi cosa scade e la data');return}nuovo=put(db.scad,{tit:$('sTit').value.trim(),cat:scat,d:$('sData').value,ant:+$('sAnt').value,rip:getRip('s')});{const x=db.scad.find(y=>y.id===(nuovo||editId));if(x&&!x.rip)delete x.rip}msg=+$('sAnt').value?'Scadenza salvata. Vuoi il promemoria?':''}
   else if(tipo==='A'){if(!$('aTit').value.trim()||!$('aData').value){toast('Scrivi cosa devi fare e il giorno');return}nuovo=put(db.app,{tit:$('aTit').value.trim(),d:$('aData').value,ora:$('aOra').value,luogo:$('aLuogo').value.trim(),nota:$('aNota').value.trim(),ant:+$('aAnt').value});sel=$('aData').value;msg='Impegno salvato. Vuoi il promemoria?'}
   else{const v=parseImp($('fImp').value);if(!v){toast('Scrivi un importo valido, per esempio 12,50');return}if(!$('fData').value){toast(stato==='p'?'Scegli la data di scadenza':'Scegli la data');return}
@@ -818,11 +824,13 @@ $('save').onclick=()=>{
     if(futuro(o.d))stato='p';
     if(stato==='p'){o.st='p';o.ant=+$('fAnt').value}else{o.st=undefined;o.ant=undefined}
     const rip=getRip('f');o.rip=rip||undefined;o.auto=(stato==='p'&&$('fAuto').checked)||undefined;
-    const prima=editId?db.mov.find(x=>x.id===editId):null,scadeva=prima&&prima.st==='p'?prima.d:null;
+    const prima=editId?db.mov.find(x=>x.id===editId):null,scadeva=prima&&prima.st==='p'?prima.d:null;catPrima=prima?prima.cat:null;
     nuovo=put(db.mov,o);const cur=db.mov.find(x=>x.id===(nuovo||editId));
     if(cur){['st','ant','rip','auto','bt'].forEach(k=>{if(cur[k]===undefined)delete cur[k]});if(stato!=='p'&&scadeva&&!cur.sc)cur.sc=scadeva;const bl=(db.bol||[]).find(b=>b.mv===cur.id);if(stato!=="p"&&prima&&prima.gr)cur.gr=prima.gr;if(bl){bl.imp=cur.imp;if(cur.bt&&cur.bt!==bl.c){const v=fOf(bl.c).n;if(cur.n.startsWith(v))cur.n=fOf(cur.bt).n+cur.n.slice(v.length);bl.c=cur.bt}if(stato==='p')bl.scad=cur.d;bl.u=Date.now()}if(stato!=='p'&&cur.rip){const nx=nextOcc(cur,scadeva||cur.d);if(nx)msg=msg||''}}
     if(stato==='p'&&+$('fAnt').value)msg=(tipo==='E'?'Entrata da incassare':'Spesa da pagare')+' salvata. Vuoi il promemoria?'}
+  let simili=[];if(wasEdit&&(tipo==='U'||tipo==='E')){const cur=db.mov.find(x=>x.id===editId);if(cur&&cur.bk&&cur.n){const q=cur.n.toLowerCase();if(cur.cat!==catPrima)simili=db.mov.filter(m=>m.id!==cur.id&&m.t===cur.t&&m.n&&m.n.toLowerCase()===q&&m.cat!==cur.cat);simili.cur=cur}}
   editId=null;store();closeSheet();render();
+  if(simili.length){const c=simili.cur,cn=(c.t==='E'?ce(c.cat):cu(c.cat))[0];setTimeout(()=>ask('Anche gli altri "'+c.n+'"?',(simili.length===1?'C\'è un altro movimento':'Ci sono altri '+simili.length+' movimenti')+' con questo nome. Li metto anche in '+cn+'? D\'ora in poi, quando importi dalla banca, l\'app li riconosce da sola.','Sì, tutti in '+cn,()=>{const n=Date.now();simili.forEach(m=>{m.cat=c.cat;m.u=n;if(c.cat!=='altro'&&c.cat!=='altroE')m.sp=''});store();render();toast(simili.length===1?'1 movimento aggiornato':simili.length+' movimenti aggiornati')},false,null,'No, solo questo'),300);return}
   if(nuovo&&msg&&(tipo!=='U'&&tipo!=='E'||stato==='p'))snack(msg,nuovo);else if(wasEdit)toast('Modifiche salvate');else if(nuovo)toast(tipo==='S'?'Scadenza salvata':'Salvato');
 };
 function snack(t,id){$('snackTxt').textContent=t;$('snackBtn').dataset.ics=id;$('snack').classList.add('on');clearTimeout(snack.h);snack.h=setTimeout(()=>$('snack').classList.remove('on'),9000)}
@@ -1398,7 +1406,9 @@ function bkNome(r){const m=r.m,x=(re)=>{const k=m.match(re);return k?k[1].trim()
   // via la località che la banca attacca al nome del negozio (Loc.roseto Degli Ab ... Esercente: Md Roseto Degli Abruzz)
   const loc=(m.match(/Loc\.\s*([a-zà-ù']{3,})/i)||[])[1];if(loc){const j=n.toLowerCase().lastIndexOf(' '+loc.toLowerCase());if(j>1)n=n.slice(0,j)}
   return bkTitle(n||r.p||'Movimento banca').slice(0,40)}
-const BK_U=[['spesa',/conad|coop\b|esselunga|lidl|eurospin|carrefour|despar|\bmd\b|penny|aldi|\btigre\b|sigma|\bsisa\b|\boasi\b|gabrielli|\bpam\b|famila|ipercoop|ipermercato|supermerc|market|alimentari|panific|\bforno\b|macelleria|frutta|acqua & sapone|tuodi|crai\b/],
+const BK_U=[['online',/paypal|amazon|ebay|klarna|scalapay|google store|google \*|aliexpress|temu|shein|zalando|apple\.com|app store/],
+  ['banca',/findomestic|agos|compass|cofidis|younited|santander consumer|fiditalia|prestito|finanziam/],
+  ['spesa',/conad|coop\b|esselunga|lidl|eurospin|carrefour|despar|\bmd\b|penny|aldi|\btigre\b|sigma|\bsisa\b|\boasi\b|gabrielli|\bpam\b|famila|ipercoop|ipermercato|supermerc|market|alimentari|panific|\bforno\b|macelleria|frutta|acqua & sapone|tuodi|crai\b/],
   ['carb',/\beni\b|\bdistr\b|q8|\bip\b|tamoil|esso|agip|\bapi\b|carbur|benzin|distribut|gpl|metano|stazione serv/],
   ['salute',/farmac|parafarm|medic|ospedal|asl\b|dentist|ottic|laborator|analisi/],
   ['risto',/ristor|pizz|\bbar\b|caff|mc ?donald|focacc|food|burger|sushi|trattoria|osteria|gelat|pub\b|kebab|bistrot|pasticc/],
@@ -1410,15 +1420,20 @@ const BK_U=[['spesa',/conad|coop\b|esselunga|lidl|eurospin|carrefour|despar|\bmd
   ['sport',/cinema|\blido\b|gardaland|ticketone|netflix|spotify|disney|dazn|sky\b|palestra|piscina|teatro|museo|now tv|prime video/],
   ['figli',/scuola|cartoler|libreria|asilo|giocattol|mondadori|feltrinelli/],
   ['casa',/leroy|brico|ikea|ferrament|idraulic|elettricist|mondo convenienza|tecnomat|obi\b|condomin/],
-  ['animali',/veterinar|arcaplanet|zooplus|pet\b|maxi zoo/]];
+  ['animali',/veterinar|arcaplanet|zooplus|pet\b|maxi zoo/],
+  ['trasf',/satispay|revolut|hype|postepay|ricarica|n26|wise\b/]];
 function bkCat(r,n,e){const s=(n+' '+r.p+' '+r.m).toLowerCase();
   if(e){if(/emolument|stipend|\bsala\b|tredicesima|retribuz/.test(s))return 'stip';if(/rimbors|730|fondo di assistenza|sanitari/.test(s))return 'rimb';if(/regalo/.test(s))return 'regali';return 'altroE'}
-  if(/imposta di bollo|f24/.test(s))return 'tasse';if(/prelievo|commissioni|investimento/.test(n.toLowerCase()))return 'altro';
-  for(const [k,re] of BK_U)if(re.test(s))return k;return 'altro'}
+  const nl=n.toLowerCase();if(/f24|pagopa/.test(s))return 'tasse';if(/prelievo/.test(nl))return 'contanti';if(/commissioni|imposta di bollo/.test(nl))return 'banca';if(/investimento/.test(nl))return 'risp';
+  for(const [k,re] of BK_U)if(re.test(s))return k;
+  // bonifico o giroconto verso una persona o un altro conto
+  if(/disposizione impartita|giroconto|bonifico/i.test(r.p))return 'trasf';return 'altro'}
 const bkKey=r=>r.d+'|'+r.v.toFixed(2)+'|'+(r.p+' '+r.m).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,80);
 let bk=null;
 function bancaPrep(rows){const used=new Set(),gd=(a,b)=>Math.abs((pd(a)-pd(b))/864e5),base=db.demo?[]:db.mov,keys=new Set(base.map(m=>m.bk).filter(Boolean));
-  const items=rows.map(r=>{const e=r.v>0,imp=Math.abs(r.v),n=bkNome(r),k=bkKey(r);const it={r,e,imp,n,cat:bkCat(r,n,e),k,dup:keys.has(k),on:true};
+  // l'app impara: se un movimento con lo stesso nome ha già una categoria scelta, usa quella
+  const nota={};base.forEach(m=>{if(m.n&&m.cat){const q=m.t+'|'+m.n.toLowerCase();if(!nota[q]||quando(m)>=quando(nota[q]))nota[q]=m}});
+  const items=rows.map(r=>{const e=r.v>0,imp=Math.abs(r.v),n=bkNome(r),k=bkKey(r),gia=nota[(e?'E':'U')+'|'+n.toLowerCase()];const it={r,e,imp,n,cat:gia&&(e?CE:CU)[gia.cat]?gia.cat:bkCat(r,n,e),k,dup:keys.has(k),on:true};
     if(!it.dup){const t=e?'E':'U';
       // una voce "da pagare" con lo stesso importo vicino a quella data: si segna pagata invece di aggiungerne un'altra
       const dp=base.find(m=>!used.has(m.id)&&m.st==='p'&&m.t===t&&Math.abs(m.imp-imp)<.005&&gd(m.d,r.d)<=10);
