@@ -312,7 +312,7 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
       <p class="msal" id="kSal" hidden><span>Saldo del mese</span><b class="pv" id="kS"></b></p>
     </div>
     <div class="card t-scad"><h3>Prossimi 30 giorni</h3><div id="dueBody"></div><div id="alerts"></div></div>
-    <div class="card"><h3>Dove vanno i soldi <span class="dvm" id="dvM"></span></h3><p class="tocca" id="donutHint">Tocca una categoria per lo storico</p><div class="donut" id="donut"></div></div>
+    <div class="card"><h3>Come spendi i soldi <span class="dvm" id="dvM"></span></h3><p class="tocca" id="donutHint">Tocca una categoria per lo storico</p><div class="donut" id="donut"></div></div>
     <div class="card pass"><h3>Ultimi 30 giorni</h3><p>Quello che è già entrato e uscito</p><div class="pr tap" data-list="gE" role="button" tabindex="0"><span class="dot" style="background:var(--green)"></span><span class="pn">Entrate</span><strong id="k30E"></strong><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div><div class="pr tap" data-list="gU" role="button" tabindex="0"><span class="dot" style="background:var(--red)"></span><span class="pn">Uscite</span><strong id="k30U"></strong><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div></div>
     <div class="card"><h3>Ultimi 6 mesi <span style="font:500 12px Barlow,system-ui,sans-serif;color:var(--muted)"><span class="dot" style="background:var(--green)"></span> entrate &nbsp;<span class="dot" style="background:var(--red)"></span> uscite</span></h3><p class="tocca">Tocca un mese per vedere i movimenti</p><div class="bars" id="bars"></div><button class="replink" data-go="rep">Vedi tutto l'anno <span aria-hidden="true">›</span></button></div>
   </section>
@@ -880,7 +880,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ics]');if(
 // conferma in pagina
 let cCb=null;
 let cNoCb=null;
-function ask(tit,txt,ok,cb,danger,onNo,no){cNoCb=onNo||null;$('toast').classList.remove('on');$('cTit').textContent=tit;$('cTxt').textContent=txt;$('cOk').textContent=ok;$('cNo').textContent=no||'Annulla';$('cOk').style.background=danger?'var(--red)':'';$('cOk').style.color=danger?'#fff':'';cCb=cb;$('bg4').style.display='block';requestAnimationFrame(()=>$('sheet4').classList.add('on'))}
+function ask(tit,txt,ok,cb,danger,onNo,no){cNoCb=onNo||null;$('toast').classList.remove('on');$('cTit').textContent=tit;$('cTxt').textContent=txt;$('cOk').textContent=ok;$('cNo').textContent=no||'Annulla';$('cNo').style.display=no===false?'none':'';$('cOk').style.background=danger?'var(--red)':'';$('cOk').style.color=danger?'#fff':'';cCb=cb;$('bg4').style.display='block';requestAnimationFrame(()=>$('sheet4').classList.add('on'))}
 function closeAsk(){$('sheet4').classList.remove('on');setTimeout(()=>$('bg4').style.display='none',250)}
 $('cOk').onclick=()=>{cNoCb=null;closeAsk();const f=cCb;cCb=null;f&&f()};
 const askNo=()=>{closeAsk();const f=cNoCb;cNoCb=null;cCb=null;f&&f()};$('cNo').onclick=askNo;$('bg4').onclick=askNo;
@@ -1385,10 +1385,9 @@ function contoSheet(){const c=db.conto,oggi=iso(new Date());
 $('mConto').onclick=()=>{closeMenu();setTimeout(contoSheet,260)};
 // ---- importa movimenti dalla banca (file QIF dell'home banking): tutto nel browser, il file non va da nessuna parte
 function qifParse(txt){const out=[];
-  txt.replace(/\r/g,'').split(/\n\^\s*(?:\n|$)/).forEach(b=>{const r={};b.split('\n').forEach(l=>{if(!l||l[0]==='!')return;const k=l[0],v=l.slice(1).trim();if(k==='M'&&r.M)r.M+=' '+v;else r[k]=v});
-    if(!r.D||!r.T)return;const m=r.D.replace(/'/g,'/').replace(/\s/g,'').match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);if(!m)return;
-    let a=+m[1],b2=+m[2],y=+m[3];if(y<100)y+=2000;if(b2>12&&a<=12)[a,b2]=[b2,a];const d=y+'-'+pad(b2)+'-'+pad(a);if(iso(pd(d))!==d)return;
-    let t=r.T.replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const v=Math.round(parseFloat(t)*100)/100;if(!isFinite(v)||!v)return;
+  txt.replace(/\r/g,'').split(/\n\^\s*(?:\n|$)/).forEach(b=>{const r={};let acc=false;b.split('\n').forEach(l=>{if(!l)return;if(l[0]==='!'){if(/^!(account|option)/i.test(l))acc=true;if(/^!type/i.test(l))acc=false;return}const k=l[0],v=l.slice(1).trim();if(k==='M'&&r.M)r.M+=' '+v;else r[k]=v});
+    if(acc||!r.D||!r.T)return;const d=bkData(r.D.replace(/'/g,'/').replace(/\s/g,''),false);if(!d)return;
+    const v=Math.round(bkNum(r.T)*100)/100;if(!isFinite(v)||!v)return;
     out.push({d,v,p:(r.P||'').replace(/\s+/g,' '),m:(r.M||'').replace(/\s+/g,' ')})});return out}
 const bkTitle=s=>s.replace(/\s+/g,' ').toLowerCase().replace(/(^|[\s(\/.\-])\S/g,c=>c.toUpperCase()).replace(/\b(Spa|S\.p\.a\.?|S\.r\.l\.?|Srl|S\.a\.?|Snc|S\.n\.c\.?)$/i,'').replace(/[\s.,*-]+$/,'').trim();
 function bkNome(r){const m=r.m,x=(re)=>{const k=m.match(re);return k?k[1].trim():''};let n='';
@@ -1406,23 +1405,23 @@ function bkNome(r){const m=r.m,x=(re)=>{const k=m.match(re);return k?k[1].trim()
   // via la località che la banca attacca al nome del negozio (Loc.roseto Degli Ab ... Esercente: Md Roseto Degli Abruzz)
   const loc=(m.match(/Loc\.\s*([a-zà-ù']{3,})/i)||[])[1];if(loc){const j=n.toLowerCase().lastIndexOf(' '+loc.toLowerCase());if(j>1)n=n.slice(0,j)}
   // file senza causale (molti Excel e CSV): si pulisce la descrizione da diciture, date e numeri di carta
-  if(!n&&!r.p)n=m.replace(/\b(pagamento|pagam\.?|pag\.?|acquisto|operazione)\s*(pos|carta|bancomat|mastercard|maestro|visa|contactless|online)?\b\.?/gi,' ').replace(/\b(carta|card|n\.?\s*carta)\s*[:n.]?\s*[\d*x ]{4,}/gi,' ').replace(/\d{1,2}[\/.\-]\d{1,2}([\/.\-]\d{2,4})?|\d{1,2}[.:]\d{2}|\d{5,}/g,' ').replace(/["*]/g,' ').replace(/\s+/g,' ').trim().split(' ').slice(0,4).join(' ');
+  if(!n&&(!r.p||r.tab))n=m.replace(/\b(bonifico( sepa)?( istantaneo)?( a vostro favore)?( disposto)?( da| a favore di| a favore| ordinante)?|vostra disposizione( a favore( di)?)?|addebito( diretto)?( sdd| rid)?|tramite|presso|ordinante|beneficiario|disposizione)\b/gi,' ').replace(/\b(pagamento|pagam\.?|pag\.?|acquisto|operazione)\s*(pos|carta|bancomat|mastercard|maestro|visa|contactless|online)?\b\.?/gi,' ').replace(/\b(carta|card|n\.?\s*carta)\s*[:n.]?\s*[\d*x ]{4,}/gi,' ').replace(/\d{1,2}[\/.\-]\d{1,2}([\/.\-]\d{2,4})?|\d{1,2}[.:]\d{2}|\d{5,}/g,' ').replace(/["*]/g,' ').replace(/\s+/g,' ').trim().split(' ').slice(0,4).join(' ');
   return bkTitle(n||r.p||'Movimento banca').slice(0,40)}
 const BK_U=[['online',/paypal|amazon|ebay|klarna|scalapay|google store|google \*|aliexpress|temu|shein|zalando|apple\.com|app store/],
-  ['banca',/findomestic|agos|compass|cofidis|younited|santander consumer|fiditalia|prestito|finanziam/],
-  ['spesa',/conad|coop\b|esselunga|lidl|eurospin|carrefour|despar|\bmd\b|penny|aldi|\btigre\b|sigma|\bsisa\b|\boasi\b|gabrielli|\bpam\b|famila|ipercoop|ipermercato|supermerc|market|alimentari|panific|\bforno\b|macelleria|frutta|acqua & sapone|tuodi|crai\b/],
-  ['carb',/\beni\b|\bdistr\b|q8|\bip\b|tamoil|esso|agip|\bapi\b|carbur|benzin|distribut|gpl|metano|stazione serv/],
+  ['banca',/findomestic|\bagos\b|compass|cofidis|younited|santander consumer|fiditalia|prestito|finanziam/],
+  ['spesa',/conad|coop\b|esselunga|lidl|eurospin|carrefour|despar|\bmd\b|penny|\baldi\b|\btigre\b|sigma|\bsisa\b|\boasi\b|gabrielli|\bpam\b|famila|ipercoop|ipermercato|supermerc|market|alimentari|panific|\bforno\b|macelleria|frutta|acqua & sapone|tuodi|crai\b/],
+  ['carb',/\beni\b|\bdistr\b|q8|\bip\b|tamoil|\besso\b|agip|\bapi\b|carbur|benzin|distribut|gpl|metano|stazione serv/],
   ['salute',/farmac|parafarm|medic|ospedal|asl\b|dentist|ottic|laborator|analisi/],
   ['risto',/ristor|pizz|\bbar\b|caff|mc ?donald|focacc|food|burger|sushi|trattoria|osteria|gelat|pub\b|kebab|bistrot|pasticc/],
-  ['bollette',/enel|pulsee|edison|iliad|\btim\b|vodafone|\bwind|fastweb|liquigas|ruzzo|acquedott|hera\b|a2a|iren|eni plenitude|sorgenia|servizio elettrico|very mobile|ho\. mobile|kena/],
-  ['assic',/assicura|unipol|generali|allianz|\baxa\b|genertel|prima\.it|verti|zurich|reale mutua|cattolica|linear/],
+  ['bollette',/\benel\b|pulsee|edison|iliad|\btim\b|vodafone|\bwind|fastweb|liquigas|\bruzzo\b|acquedott|\bhera\b|a2a|\biren\b|eni plenitude|sorgenia|servizio elettrico|very mobile|ho\. mobile|kena/],
+  ['assic',/assicura|unipol|generali italia|assicurazioni generali|allianz|\baxa\b|genertel|prima\.it|\bverti\b|zurich|reale mutua|cattolica|linear/],
   ['tasse',/f24|imposta|bollo|tribut|pagopa|agenzia entrate|comune di|\btari\b|\bimu\b/],
   ['auto',/autostrad|telepass|parchegg|officina|gommist|\bgomme\b|carrozz|autoricamb|revisione/],
-  ['abbigl',/zara|\bovs\b|h&m|decathlon|calzedonia|intimissimi|abbigliam|scarpe|footlocker|primark|benetton/],
-  ['sport',/cinema|\blido\b|gardaland|ticketone|netflix|spotify|disney|dazn|sky\b|palestra|piscina|teatro|museo|now tv|prime video/],
+  ['abbigl',/\bzara\b|\bovs\b|h&m|decathlon|calzedonia|intimissimi|abbigliam|scarpe|footlocker|primark|benetton/],
+  ['sport',/cinema|\blido\b|gardaland|ticketone|netflix|spotify|disney|dazn|\bsky\b|palestra|piscina|teatro|museo|now tv|prime video/],
   ['figli',/scuola|cartoler|libreria|asilo|giocattol|mondadori|feltrinelli/],
-  ['casa',/leroy|brico|ikea|ferrament|idraulic|elettricist|mondo convenienza|tecnomat|obi\b|condomin/],
-  ['animali',/veterinar|arcaplanet|zooplus|pet\b|maxi zoo/],
+  ['casa',/leroy|brico|ikea|ferrament|idraulic|elettricist|mondo convenienza|tecnomat|\bobi\b|condomin/],
+  ['animali',/veterinar|arcaplanet|zooplus|\bpet\b|maxi zoo/],
   ['trasf',/satispay|revolut|hype|postepay|ricarica|n26|wise\b/]];
 function bkCat(r,n,e){const s=(n+' '+r.p+' '+r.m).toLowerCase();
   if(e){if(/emolument|stipend|\bsala\b|tredicesima|retribuz/.test(s))return 'stip';if(/rimbors|730|fondo di assistenza|sanitari/.test(s))return 'rimb';if(/regalo/.test(s))return 'regali';return 'altroE'}
@@ -1432,13 +1431,14 @@ function bkCat(r,n,e){const s=(n+' '+r.p+' '+r.m).toLowerCase();
   if(/disposizione impartita|giroconto|bonifico/i.test(r.p))return 'trasf';return 'altro'}
 const bkKey=r=>r.d+'|'+r.v.toFixed(2)+'|'+(r.p+' '+r.m).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,80);
 let bk=null;
-function bancaPrep(rows){const used=new Set(),gd=(a,b)=>Math.abs((pd(a)-pd(b))/864e5),base=db.demo?[]:db.mov,keys=new Set(base.map(m=>m.bk).filter(Boolean));
+function bancaPrep(rows){const used=new Set(),gd=(a,b)=>Math.abs((pd(a)-pd(b))/864e5),base=db.demo?[]:db.mov,kc={};base.forEach(m=>{if(m.bk)kc[m.bk]=(kc[m.bk]||0)+1});
   // l'app impara: se un movimento con lo stesso nome ha già una categoria scelta, usa quella
-  const nota={};base.forEach(m=>{if(m.n&&m.cat){const q=m.t+'|'+m.n.toLowerCase();if(!nota[q]||quando(m)>=quando(nota[q]))nota[q]=m}});
+  const nota={};base.forEach(m=>{if(m.n&&m.cat){const q=m.t+'|'+m.n.toLowerCase();if(!nota[q]||(m.u||0)>=(nota[q].u||0))nota[q]=m}});
   // già importati da un altro formato (QIF, Excel, CSV): stessa data, stesso importo, tante volte quante sono già nell'app
   const pool={},pk=(d,t,imp)=>d+'|'+t+'|'+imp.toFixed(2);base.forEach(m=>{if(m.bk){const q=pk(m.d,m.t,m.imp);pool[q]=(pool[q]||0)+1}});
-  rows.forEach(r=>{if(keys.has(bkKey(r))){const q=pk(r.d,r.v>0?'E':'U',Math.abs(r.v));if(pool[q])pool[q]--}});
-  const items=rows.map(r=>{const e=r.v>0,imp=Math.abs(r.v),n=bkNome(r),k=bkKey(r),gia=nota[(e?'E':'U')+'|'+n.toLowerCase()];let dup=keys.has(k);if(!dup){const q=pk(r.d,e?'E':'U',imp);if(pool[q]){pool[q]--;dup=true}}
+  // stessa riga già importata: conta quante volte c'è già, così due movimenti uguali nello stesso giorno entrano tutti e due
+  const ex=rows.map(r=>{const k=bkKey(r);if(kc[k]>0){kc[k]--;const q=pk(r.d,r.v>0?'E':'U',Math.abs(r.v));if(pool[q])pool[q]--;return true}return false});
+  const items=rows.map((r,ri)=>{const e=r.v>0,imp=Math.abs(r.v),n=bkNome(r),k=bkKey(r),gia=nota[(e?'E':'U')+'|'+n.toLowerCase()];let dup=ex[ri];if(!dup){const q=pk(r.d,e?'E':'U',imp);if(pool[q]){pool[q]--;dup=true}}
     const it={r,e,imp,n,cat:gia&&(e?CE:CU)[gia.cat]?gia.cat:bkCat(r,n,e),k,dup,on:true};
     if(!it.dup){const t=e?'E':'U';
       // una voce "da pagare" con lo stesso importo vicino a quella data: si segna pagata invece di aggiungerne un'altra
@@ -1448,96 +1448,129 @@ function bancaPrep(rows){const used=new Set(),gd=(a,b)=>Math.abs((pd(a)-pd(b))/8
     return it});
   // si parte dalla prima data del file: quelli già importati vengono saltati da soli
   const dates=rows.map(r=>r.d).sort(),da=dates[0];
-  bk={items,da,min:dates[0],max:dates[dates.length-1]}}
+  bk={items,da,min:dates[0],max:dates[dates.length-1],tuttePos:!!rows.tuttePos}}
 function bancaSheet(){const vis=bk.items.filter(i=>i.r.d>=bk.da&&!i.dup),dup=bk.items.filter(i=>i.r.d>=bk.da&&i.dup).length,sel=vis.filter(i=>i.on),eu=v=>hideAmt?'•••• €':eur(v);
-  const rows=vis.map(i=>{const x=bk.items.indexOf(i),c=i.e?ce(i.cat):cu(i.cat),sub=i.pay?`<b style="color:var(--pri-ink)">Segna pagata: ${esc(mvName(i.pay))}</b>`:i.gia?`<b style="color:#B87A12">Forse già inserito: ${esc(mvName(i.gia))}</b>`:c[0];
+  const rows=vis.map(i=>{const x=bk.items.indexOf(i),c=i.e?ce(i.cat):cu(i.cat),sub=i.pay?`<b style="color:var(--pri-ink)">${i.e?'Segna incassata':'Segna pagata'}: ${esc(mvName(i.pay))}</b>`:i.gia?`<b style="color:#B87A12">Forse già inserito: ${esc(mvName(i.gia))}</b>`:c[0];
     return `<label class="row bk-row${i.on?'':' off'}"><input type="checkbox" data-bk="${x}"${i.on?' checked':''}><div class="ic" style="background:${tint(c[2])}">${ico(c[1],c[2])}</div><div class="t">${esc(i.n)}<small>${fd(i.r.d)} · ${sub}</small></div><span class="amt${i.e?' e':''}">${i.e?'+':'−'} ${eu(i.imp)}</span></label>`}).join('');
   // il saldo cambia solo con i movimenti dopo la data in cui è stato scritto: si mostra prima e dopo, così si controlla con la banca
-  const prima=contoNow(),dopo=haConto()?r2(sel.filter(i=>i.r.d>db.conto.d).reduce((a,i)=>a+(i.e?i.imp:-i.imp),prima)):null;
-  const saldoBox=`<p class="hint" style="margin:0 0 10px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 15px;margin-top:2px"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg><span>${haConto()?`<b>Saldo del conto: ${eu(prima)} → ${eu(dopo)}</b>. Cambia perché l'app aggiunge le entrate e toglie le uscite importate con data dopo il ${fd(db.conto.d)}, il giorno in cui l'hai scritto. Quelle prima sono già comprese. Controlla che coincida con l'app della banca.`:'Non hai ancora scritto il saldo del conto: dopo l\'importazione l\'app te lo chiede, così il conto torna con quello della banca.'}</span></p>`;
+  const ha=haConto()&&!db.demo,oggi=iso(new Date()),prima=ha?contoNow():0,dopo=ha?r2(sel.filter(i=>i.r.d>db.conto.d&&i.r.d<=oggi).reduce((a,i)=>a+(i.e?i.imp:-i.imp),prima)):null,fdc=d=>fd(d).replace(/^1 /,'1° ');
+  const saldoBox=`<p class="hint" style="margin:0 0 10px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 15px;margin-top:2px"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg><span>${ha?(Math.abs(dopo-prima)<.005?`<b>Il saldo del conto resta ${eu(prima)}</b>: i movimenti scelti hanno data fino al ${fdc(db.conto.d)}, il giorno in cui l'hai scritto, e sono già compresi.`:`<b>Saldo del conto: ${eu(prima)} → ${eu(dopo)}</b>. Cambia perché l'app aggiunge le entrate e toglie le uscite importate con data dopo il ${fdc(db.conto.d)}, il giorno in cui l'hai scritto. Quelle prima sono già comprese. Controlla che coincida con l'app della banca.`):'Non hai ancora scritto il saldo del conto: dopo l\'importazione l\'app te lo chiede, così il conto torna con quello della banca.'}</span></p>`;
   $('mvBody').innerHTML=`<h4>Movimenti dalla banca</h4><p class="dvsub">${bk.items.length===1?'1 movimento':bk.items.length+' movimenti'} nel file, dal ${fd(bk.min)} al ${fd(bk.max)}. Togli la spunta a quelli che non vuoi aggiungere: la categoria la puoi cambiare dopo, aprendo il movimento.</p>
    <label for="bkDa">Importa i movimenti dal</label><input class="field" type="date" id="bkDa" value="${bk.da}" min="${bk.min}" max="${bk.max}">
+   ${bk.tuttePos?`<p class="hint" style="color:#B87A12"><span><b>Attenzione:</b> nel file tutti gli importi risultano entrate. Se ci sono anche spese, controlla il file: forse il segno sta in un'altra colonna.</span></p>`:''}
    ${dup?`<p class="hint"><span>${dup===1?'1 movimento è già stato importato e viene saltato.':dup+' movimenti sono già stati importati e vengono saltati.'}</span></p>`:''}
    ${vis.length?`<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 2px"><span style="color:var(--muted);font-size:14px">${sel.length} su ${vis.length} selezionati</span><button class="lnk" id="bkAll" style="padding:6px 0">${sel.length===vis.length?'Togli tutti':'Seleziona tutti'}</button></div><div>${rows}</div>`:'<p class="hint"><span>Nessun movimento nuovo da questa data.</span></p>'}
    <div style="position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom));background:#fff;padding:10px 0 calc(22px + env(safe-area-inset-bottom));margin-bottom:calc(-22px - env(safe-area-inset-bottom))">${saldoBox}<button class="save" id="bkOk"${sel.length?'':' disabled style="opacity:.5"'}>${sel.length===1?'Aggiungi 1 movimento':'Aggiungi '+sel.length+' movimenti'}</button></div>`;
-  $('bkDa').onchange=e=>{const v=e.target.value;if(v){bk.da=v<bk.min?bk.min:v;bancaSheet()}};
+  $('bkDa').onchange=e=>{const v=e.target.value;if(v){bk.da=v<bk.min?bk.min:v>bk.max?bk.max:v;bancaSheet()}};
   $('mvBody').querySelectorAll('[data-bk]').forEach(c=>c.onchange=()=>{bk.items[+c.dataset.bk].on=c.checked;const sc=$('sheetM').scrollTop;bancaSheet();$('sheetM').scrollTop=sc});
   if($('bkAll'))$('bkAll').onclick=()=>{const v=sel.length!==vis.length;vis.forEach(i=>i.on=v);bancaSheet()};
-  $('bkOk').onclick=()=>{if(!sel.length)return;esciDemo();const n=Date.now();let pag=0;
-    sel.forEach(i=>{if(i.pay){const x=db.mov.find(m=>m.id===i.pay.id);if(x&&x.st==='p'){markPaid(x,i.r.d);x.c=0;x.bk=i.k;pag++;return}}
+  $('bkOk').onclick=()=>{if(!sel.length)return;esciDemo();const n=Date.now();let pag=0,inc=0;
+    sel.forEach(i=>{if(i.pay){const x=db.mov.find(m=>m.id===i.pay.id);if(x&&x.st==='p'){markPaid(x,i.r.d);x.c=0;x.bk=i.k;pag++;if(i.e)inc++;return}}
       // c=0: nel giorno del saldo il movimento è già compreso nel saldo scritto dalla banca
       db.mov.push({id:uid(),u:n,c:0,t:i.e?'E':'U',imp:i.imp,cat:i.cat,d:i.r.d,n:i.n,sp:'',bk:i.k})});
     store();closeSh('M');render();const agg=sel.length-pag;
-    toast((agg?(agg===1?'Aggiunto 1 movimento':'Aggiunti '+agg+' movimenti'):'')+(agg&&pag?', ':'')+(pag?(pag===1?'1 voce segnata pagata':pag+' voci segnate pagate'):''));
-    if(haConto()){const ora=contoNow();if(Math.abs(ora-prima)>.004)setTimeout(()=>ask('Il saldo ora è '+eur(ora),'Prima era '+eur(prima)+': è cambiato perché l\'app ha aggiunto le entrate e tolto le uscite importate con data dopo il '+fd(db.conto.d)+', il giorno in cui avevi scritto il saldo. Coincide con quello che vedi nell\'app della banca? Se no, scrivi quello giusto: puoi anche rimettere quello di prima.','Sì, coincide',null,false,contoSheet,'Correggi il saldo'),2400)}
+    toast((agg?(agg===1?'Aggiunto 1 movimento':'Aggiunti '+agg+' movimenti'):'')+(agg&&pag?', ':'')+[[pag-inc,'pagata','pagate'],[inc,'incassata','incassate']].filter(x=>x[0]).map(x=>x[0]===1?'1 voce segnata '+x[1]:x[0]+' voci segnate '+x[2]).join(', '));
+    if(haConto()){const ora=contoNow();if(Math.abs(ora-prima)>.004)setTimeout(()=>ask('Il saldo ora è '+eur(ora),'Prima era '+eur(prima)+': è cambiato perché l\'app ha aggiunto le entrate e tolto le uscite importate con data dopo il '+fdc(db.conto.d)+', il giorno in cui avevi scritto il saldo. Coincide con quello che vedi nell\'app della banca? Se no, scrivi quello giusto: puoi anche rimettere quello di prima.','Sì, coincide',null,false,contoSheet,'Correggi il saldo'),2400)}
     else setTimeout(()=>ask('Scrivi il saldo del conto','Per far tornare i conti con la banca, scrivi il saldo che vedi oggi nell\'home banking: da lì in poi l\'app aggiunge e toglie i movimenti nuovi.','Scrivi il saldo',contoSheet,false,null,'Più tardi'),2400)};
   openSh('M')}
 $('mBanca').onclick=()=>{closeMenu();ask('Importa movimenti dalla banca','Nell\'home banking scarica la lista dei movimenti del conto in formato QIF (detto anche Money o Quicken), Excel o CSV. Se c\'è, è consigliato il QIF: è uguale per tutte le banche. Il file viene letto solo su questo dispositivo, non va da nessuna parte.','Scegli il file',()=>$('bancaFile').click(),false,null,'Annulla')};
+// errori dell'import: in una finestra, così si fa in tempo a leggerli
+const bkErr=t=>ask('File non letto',t,'Ho capito',null,false,null,false);
 $('bancaFile').onchange=e=>{const f=e.target.files[0];$('bancaFile').value='';if(!f)return;
-  const fatto=rows=>{if(!rows.length){toast('Non trovo movimenti nel file: prova il formato QIF, se la banca lo offre');return}bancaPrep(rows);setTimeout(bancaSheet,150)};
-  const leggi=(cod,cb)=>{const r=new FileReader();r.onload=()=>cb(String(r.result||''));r.onerror=()=>toast('Non riesco a leggere il file');r.readAsText(f,cod)};
-  const testo=()=>leggi('utf-8',t=>{const go2=t=>{if(/^\s*!Type:/i.test(t))return fatto(qifParse(t));
-      if(/^\s*%PDF/.test(t)){toast('Il PDF non si può leggere: scarica i movimenti in QIF, Excel o CSV');return}
+  const fatto=rows=>{if(!rows.length){bkErr('Non trovo movimenti nel file. Controlla di aver scaricato la lista dei movimenti del conto; se la banca lo offre, prova il formato QIF.');return}bancaPrep(rows);setTimeout(bancaSheet,150)};
+  const leggi=(cod,cb)=>{const r=new FileReader();r.onload=()=>cb(String(r.result||''));r.onerror=()=>bkErr('Non riesco a leggere il file.');r.readAsText(f,cod)};
+  const testo=()=>leggi('utf-8',t=>{const go2=t=>{if(/(^|\n)\s*!(type|account|option)/i.test(t.slice(0,4000)))return fatto(qifParse(t));
+      if(/^\s*%PDF/.test(t)){bkErr('Il PDF non si può leggere. Nell\'home banking scarica i movimenti in QIF, Excel o CSV.');return}
       if(/<table/i.test(t))return fatto(tabRows(htmlGrid(t)));fatto(tabRows(csvGrid(t)))};
     if(t.includes('\uFFFD'))leggi('windows-1252',go2);else go2(t)});
   const r=new FileReader();r.onload=async()=>{const b=r.result,h=new Uint8Array(b.slice(0,8));
-    if(h[0]===0x50&&h[1]===0x4b){try{fatto(tabRows(await xlsxGrid(b)))}catch(x){toast('Non riesco a leggere questo Excel: prova a salvarlo come CSV, o scegli QIF')}return}
-    if(h[0]===0xD0&&h[1]===0xCF){toast('È un Excel del vecchio tipo (.xls): aprilo e salvalo come .xlsx o CSV, oppure scegli QIF');return}
-    testo()};r.onerror=()=>toast('Non riesco a leggere il file');r.readAsArrayBuffer(f)};
+    if(h[0]===0x50&&h[1]===0x4b){let gs;try{gs=await xlsxGrid(b)}catch(x){bkErr(x==='nox'?'Questo file compresso non è un Excel. Serve il file dei movimenti scaricato dalla banca.':'Non riesco a leggere questo Excel. Prova a salvarlo come CSV, oppure scarica il QIF.');return}
+      let best=[];gs.forEach(g=>{const rows=tabRows(g);if(rows.length>best.length)best=rows});fatto(best);return}
+    if(h[0]===0xD0&&h[1]===0xCF){bkErr('È un Excel del vecchio tipo (.xls). Aprilo e salvalo come .xlsx o CSV, oppure scarica il QIF.');return}
+    if((h[0]===0x89&&h[1]===0x50)||(h[0]===0xFF&&h[1]===0xD8)||(h[0]===0x47&&h[1]===0x49)||String.fromCharCode(...h.slice(4,8))==='ftyp'){bkErr('Questa è un\'immagine. Serve il file dei movimenti scaricato dalla banca, in QIF, Excel o CSV.');return}
+    testo()};r.onerror=()=>bkErr('Non riesco a leggere il file.');r.readAsArrayBuffer(f)};
 // ---- Excel e CSV: si cercano da soli le colonne di data, importo e descrizione
-function bkNum(x){if(typeof x==='number')return x;let t=String(x==null?'':x).replace(/[€\s\u00a0]|EUR/gi,'');if(!t)return NaN;let neg=false;
+function bkNum(x){if(typeof x==='number')return x;let t=String(x==null?'':x).replace(/[\u2212\u2013\u2014\u2012]/g,'-').replace(/[€\s\u00a0]|EUR/gi,'');if(!t)return NaN;let neg=false;
   if(/^\(.*\)$/.test(t)){neg=true;t=t.slice(1,-1)}if(/-$/.test(t)){neg=true;t=t.slice(0,-1)}if(/^\+/.test(t))t=t.slice(1);
   if(!/^-?[\d.,']+$/.test(t))return NaN;t=t.replace(/'/g,'');const c=t.lastIndexOf(','),d=t.lastIndexOf('.');
   if(c>d)t=t.replace(/\./g,'').replace(',','.');else if(d>c&&c>=0)t=t.replace(/,/g,'');else if(d>=0&&c<0&&/^\-?\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');
   const v=parseFloat(t);return neg?-v:v}
-function bkData(x,ser){if(x instanceof Date)return iso(x);if(typeof x==='number'){if(ser&&x>20000&&x<80000){const d=new Date(Date.UTC(1899,11,30)+Math.round(x)*864e5);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}return null}
+const BK_MESI={gen:1,jan:1,feb:2,mar:3,apr:4,mag:5,may:5,giu:6,jun:6,lug:7,jul:7,ago:8,aug:8,set:9,sep:9,ott:10,oct:10,nov:11,dic:12,dec:12};
+const bkSer=x=>{const d=new Date(Date.UTC(1899,11,30)+Math.floor(x)*864e5);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())};
+function bkData(x,ser){if(x instanceof Date)return iso(x);if(typeof x==='number'){if(ser&&x>20000&&x<80000)return bkSer(x);return null}
   const t=String(x||'').trim();let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/),a,b,y;if(m){y=+m[1];b=+m[2];a=+m[3]}
-  else{m=t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})(?:\s|$|T)/);if(!m)return null;a=+m[1];b=+m[2];y=+m[3];if(y<100)y+=2000;if(b>12&&a<=12)[a,b]=[b,a]}
+  else if((m=t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})(?:\s|$|T)/))){a=+m[1];b=+m[2];y=+m[3];if(y<100)y+=2000;if(b>12&&a<=12)[a,b]=[b,a]}
+  else if((m=t.match(/^(\d{1,2})[\s\/.\-]+([a-zà-ù]{3})[a-zà-ù]*\.?[\s\/.\-]+(\d{2,4})(?:\s|$)/i))&&BK_MESI[m[2].toLowerCase()]){a=+m[1];b=BK_MESI[m[2].toLowerCase()];y=+m[3];if(y<100)y+=2000}
+  else if((m=t.match(/^(20\d\d)(\d\d)(\d\d)$/))){y=+m[1];b=+m[2];a=+m[3]}
+  else return null;
   const d=y+'-'+pad(b)+'-'+pad(a);return iso(pd(d))===d?d:null}
+// segno in una colonna a parte (D/A, Dare/Avere, +/-)
+const bkSegno=x=>{const t=String(x==null?'':x).trim().toLowerCase();if(/^(d|dare|addebito|debito|uscita|-)$/.test(t))return -1;if(/^(a|avere|accredito|credito|entrata|\+)$/.test(t))return 1;return 0};
+const BK_RIEP=/^(saldo|totale|totali|riporto)\b/i;
 function tabRows(g){g=g.map(r=>r.map(c=>typeof c==='string'?c.replace(/\s+/g,' ').trim():c));const H=s=>String(s||'').toLowerCase();
-  let hi=-1,col={};
-  for(let i=0;i<Math.min(g.length,60)&&hi<0;i++){const h=g[i].map(H);const f=re=>h.findIndex(x=>re.test(x));
+  let hi=-1,col={};const tuttiNum=j=>{let n=0,k=0;for(let i=hi+1;i<Math.min(g.length,hi+60);i++){const c=g[i]&&g[i][j];if(c==null||c==='')continue;k++;if(isFinite(bkNum(c)))n++}return k>0&&n===k};
+  for(let i=0;i<Math.min(g.length,60)&&hi<0;i++){const h=g[i].map(H);const f=(re,no)=>h.findIndex(x=>re.test(x)&&!(no&&no.test(x)));
     const dt=h.map((x,j)=>[x,j]).filter(([x])=>/^data|date|^giorno|booking/.test(x));if(!dt.length)continue;
     const dc=(dt.find(([x])=>/cont|regist|oper|book/.test(x)&&!/valut/.test(x))||dt.find(([x])=>!/valut/.test(x))||dt[0])[1];
-    const im=f(/importo|amount|ammontare|^valore|movimento\s*\(?€/),de=f(/dare|addebit|uscit|debit|prelev|^-$/),av=f(/avere|accredit|entrat|credit|versam|^\+$/);
+    const DA=/dare|avere|addebit|accredit|entrat|uscit|debit|credit|prelev|versam/;
+    let de=f(/dare|addebit|uscit|debit|prelev|^-$/,/avere|accredit|\/|segno/),av=f(/avere|accredit|entrat|credit|versam|^\+$/,/dare|addebit|\/|segno/);
+    let im=f(/importo|amount|ammontare|^valore|movimento\s*\(?€/,DA);if(de>=0&&av>=0&&de!==av)im=-1;else{if(im<0)im=f(/importo|amount|ammontare/);if(im>=0){de=-1;av=-1}}
     if(im<0&&(de<0||av<0))continue;
-    const ft=re=>h.findIndex((x,j)=>re.test(x)&&!/^data|date|valut/.test(x)&&![dc,im,de,av].includes(j));const ca=ft(/causale|^tipo|operazione|categoria/),ds=ft(/descri|dettagl|beneficiar|memo|^note|controparte|esercente|motivo|riferim/);
-    hi=i;col={d:dc,im,de,av,ca,ds}}
+    const sg=im>=0?h.findIndex((x,j)=>j!==im&&j!==dc&&/^(segno|d\/a|a\/d|dare\/avere|dare-avere|\+\/-|tipo movimento|segno movimento)$/.test(x)):-1;
+    hi=i;const usati=[dc,im,de,av,sg];
+    const ft=re=>h.findIndex((x,j)=>re.test(x)&&!/^data|date|valut/.test(x)&&!usati.includes(j)&&!tuttiNum(j));
+    const ca=ft(/causale|^tipo|operazione/),ds=ft(/descri|dettagl|beneficiar|memo|^note|controparte|esercente|motivo|riferim/);
+    col={d:dc,im,de,av,ca,ds,sg}}
   const out=[];
   if(hi<0){// niente intestazioni: si guarda il contenuto delle colonne
-    const n=Math.max(0,...g.map(r=>r.length)),sc=j=>{let d=0,v=0,l=0;g.forEach(r=>{const c=r[j];if(c==null||c==='')return;if(bkData(c,false))d++;else if(isFinite(bkNum(c)))v++;else l+=String(c).length});return {d,v,l}};
-    const s2=[...Array(n)].map((_,j)=>sc(j));const best=k=>s2.map((x,j)=>[x[k],j]).sort((a,b)=>b[0]-a[0])[0];
-    const bd=best('d'),bv=best('v'),bl=best('l');if(!bd||bd[0]<2||!bv||bv[0]<2)return out;col={d:bd[1],im:bv[1],de:-1,av:-1,ca:-1,ds:bl&&bl[0]?bl[1]:-1}}
-  const hd=hi>=0?H(g[hi][col.d]):'';
+    const n=Math.max(0,...g.map(r=>r.length)),sc=j=>{let d=0,v=0,l=0,dec=0,neg=0,int=0;g.forEach(r=>{const c=r[j];if(c==null||c==='')return;if(bkData(c,false))d++;else if(isFinite(bkNum(c))){v++;const q=bkNum(c),t=String(c);if(q<0)neg++;if(/[.,]\d{1,2}$/.test(t)||(typeof c==='number'&&!Number.isInteger(c)))dec++;else if(/^\d+$/.test(t))int++}else l+=String(c).length});return {d,v,l,dec,neg,int}};
+    const s2=[...Array(n)].map((_,j)=>sc(j));const bd=s2.map((x,j)=>[x.d,j]).sort((a,b)=>b[0]-a[0])[0];if(!bd||bd[0]<2)return out;
+    // importi: colonne con decimali o segni, non i numeri di riferimento interi
+    const num=s2.map((x,j)=>[x,j]).filter(([x,j])=>j!==bd[1]&&x.v>=1&&(x.dec||x.neg)&&x.int<x.v);
+    const tx=s2.map((x,j)=>[x.l,j]).filter(([l,j])=>j!==bd[1]&&l>0).sort((a,b)=>b[0]-a[0])[0];
+    if(!num.length||!tx)return out;
+    let im=-1,de=-1,av=-1;const alt=(a,b)=>g.every(r=>!(r[a]!=null&&r[a]!==''&&r[b]!=null&&r[b]!==''));
+    if(num.length>=2&&!num[0][0].neg&&!num[1][0].neg&&alt(num[0][1],num[1][1])){de=num[0][1];av=num[1][1]}
+    else im=num.sort((a,b)=>(b[0].neg>0)-(a[0].neg>0)||b[0].dec-a[0].dec||b[0].v-a[0].v)[0][1];
+    if(im<0&&de<0)return out;col={d:bd[1],im,de,av,ca:-1,ds:tx[1],sg:-1}}
   for(let i=hi+1;i<g.length;i++){const r=g[i];const d=bkData(r[col.d],true);if(!d)continue;let v;
-    if(col.im>=0)v=bkNum(r[col.im]);else{const a=bkNum(r[col.av]),b=bkNum(r[col.de]);v=(isFinite(a)?Math.abs(a):0)-(isFinite(b)?Math.abs(b):0)}
+    if(col.im>=0){v=bkNum(r[col.im]);if(col.sg>=0){const k=bkSegno(r[col.sg]);if(k)v=Math.abs(v)*k}}
+    else{const a=bkNum(r[col.av]),b=bkNum(r[col.de]);v=(isFinite(a)?Math.abs(a):0)-(isFinite(b)?Math.abs(b):0)}
     v=Math.round(v*100)/100;if(!isFinite(v)||!v)continue;
     const p=col.ca>=0?String(r[col.ca]??''):'',m=col.ds>=0&&col.ds!==col.ca?String(r[col.ds]??''):'';
-    out.push({d,v,p:p.replace(/\s+/g,' ').trim(),m:m.replace(/\s+/g,' ').trim()})}
+    if(BK_RIEP.test(p)||BK_RIEP.test(m))continue;
+    out.push({d,v,p:p.replace(/\s+/g,' ').trim(),m:m.replace(/\s+/g,' ').trim(),tab:true})}
+  // MPS e banche che scrivono "Esercente :", "A Favore", "Ord:": si tengono le regole del QIF
+  if(out.some(r=>/Esercente\s*:|\bA Favore\b|\bOrd:/i.test(r.m)))out.forEach(r=>delete r.tab);
+  out.tuttePos=col.im>=0&&col.sg<0&&out.length>2&&out.every(r=>r.v>0);
   return out}
-function csvGrid(t){t=t.replace(/^\uFEFF/,'');const L=t.split(/\r?\n/).slice(0,40).join('\n');
-  const sep=[';',',','\t','|'].map(c=>[c,L.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];const g=[];let row=[],cel='',q=false;
-  for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){cel+='"';i++}else q=false}else cel+=c}
-    else if(c==='"')q=true;else if(c===sep){row.push(cel);cel=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(cel);g.push(row);row=[];cel=''}else cel+=c}
-  row.push(cel);g.push(row);return g}
-function htmlGrid(t){const d=new DOMParser().parseFromString(t,'text/html');return [...d.querySelectorAll('tr')].map(tr=>[...tr.children].map(c=>c.textContent))}
+function csvGrid(t){t=t.replace(/^\uFEFF/,'');
+  const parse=(sep,lim)=>{const g=[];let row=[],cel='',q=false,i=0;for(;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){cel+='"';i++}else q=false}else cel+=c}
+      else if(c==='"'&&cel.trim()==='')q=true;else if(c===sep){row.push(cel);cel=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(cel);g.push(row);row=[];cel='';if(lim&&g.length>=lim)return g}else cel+=c}
+    row.push(cel);g.push(row);return g};
+  // separatore: quello che dà lo stesso numero di colonne (almeno 2) sul maggior numero di righe
+  let best=[';',-1];for(const sep of [';','\t',',','|']){const g=parse(sep,60).filter(r=>r.length>1||r[0]!=='');const cnt={};g.forEach(r=>{if(r.length>=2)cnt[r.length]=(cnt[r.length]||0)+1});const m=Math.max(0,...Object.values(cnt));if(m>best[1])best=[sep,m]}
+  return parse(best[0])}
+function htmlGrid(t){const d=new DOMParser().parseFromString(t.replace(/<br\s*\/?>/gi,' '),'text/html');return [...d.querySelectorAll('tr')].map(tr=>[...tr.children].map(c=>c.textContent))}
 async function xlsxGrid(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
   if(e<0)throw 0;const n=dv.getUint16(e+10,true);let o=dv.getUint32(e+16,true);const F={};
   for(let k=0;k<n;k++){const m=dv.getUint16(o+10,true),cs=dv.getUint32(o+20,true),nl=dv.getUint16(o+28,true),xl=dv.getUint16(o+30,true),cl=dv.getUint16(o+32,true),lo=dv.getUint32(o+42,true);
     const name=new TextDecoder().decode(u.subarray(o+46,o+46+nl));F[name]={m,cs,lo};o+=46+nl+xl+cl}
   const get=async name=>{const f=F[name];if(!f)return null;const lo=f.lo,st=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=u.subarray(st,st+f.cs);
     if(f.m===0)return new TextDecoder().decode(raw);const s=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(s).text()};
-  const X=t=>new DOMParser().parseFromString(t,'application/xml');
-  let sheet='xl/worksheets/sheet1.xml';if(!F[sheet])sheet=Object.keys(F).filter(k=>/^xl\/worksheets\/[^/]+\.xml$/.test(k)).sort()[0];if(!sheet)throw 0;
-  const ss=[],sx=await get('xl/sharedStrings.xml');if(sx)[...X(sx).getElementsByTagName('si')].forEach(si=>ss.push([...si.getElementsByTagName('t')].map(t=>t.textContent).join('')));
+  const X=t=>new DOMParser().parseFromString(t,'application/xml'),T=(el,tag)=>[...el.getElementsByTagNameNS('*',tag)];
+  // tutti i fogli, nell'ordine dei numeri: poi si tiene quello con più movimenti
+  const fogli=Object.keys(F).filter(k=>/^xl\/worksheets\/[^/]+\.xml$/.test(k)).sort((a,b)=>(+(a.match(/(\d+)\.xml$/)||[0,0])[1])-(+(b.match(/(\d+)\.xml$/)||[0,0])[1]));if(!fogli.length)throw 'nox';
+  const ss=[],sx=await get('xl/sharedStrings.xml');if(sx)T(X(sx),'si').forEach(si=>ss.push(T(si,'t').map(t=>t.textContent).join('')));
   // celle con formato data: i numeri sono giorni dal 1900
-  const dateSt=new Set(),stx=await get('xl/styles.xml');if(stx){const d=X(stx),cf={};[...d.getElementsByTagName('numFmt')].forEach(f=>cf[f.getAttribute('numFmtId')]=f.getAttribute('formatCode'));
-    const xfs=d.getElementsByTagName('cellXfs')[0];if(xfs)[...xfs.getElementsByTagName('xf')].forEach((x,i)=>{const id=+x.getAttribute('numFmtId');if((id>=14&&id<=22)||(id>=45&&id<=47)||(cf[id]&&/[dy]/i.test(cf[id].replace(/\[[^\]]*\]|"[^"]*"/g,''))))dateSt.add(i)})}
-  const g=[];[...X(await get(sheet)).getElementsByTagName('row')].forEach(rw=>{const r=[];[...rw.getElementsByTagName('c')].forEach(c=>{const ref=c.getAttribute('r')||'',L=ref.replace(/\d+/g,'');let j=0;for(const ch of L)j=j*26+ch.charCodeAt(0)-64;j--;
-    const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0],val=v?v.textContent:'';let x;
-    if(t==='s')x=ss[+val];else if(t==='inlineStr')x=[...c.getElementsByTagName('t')].map(z=>z.textContent).join('');else if(t==='str'||t==='b'||t==='e')x=val;
-    else{x=val===''?'':+val;if(typeof x==='number'&&dateSt.has(+c.getAttribute('s'))){const d=new Date(Date.UTC(1899,11,30)+Math.round(x)*864e5);x=d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}}
-    r[j<0?r.length:j]=x});g.push([...r].map(c=>c===undefined?'':c))});return g}
+  const dateSt=new Set(),stx=await get('xl/styles.xml');if(stx){const d=X(stx),cf={};T(d,'numFmt').forEach(f=>cf[f.getAttribute('numFmtId')]=f.getAttribute('formatCode'));
+    const xfs=T(d,'cellXfs')[0];if(xfs)T(xfs,'xf').forEach((x,i)=>{const id=+x.getAttribute('numFmtId');if((id>=14&&id<=22)||(id>=45&&id<=47)||(cf[id]&&/[dy]/i.test(cf[id].replace(/\[[^\]]*\]|"[^"]*"|\\./g,''))))dateSt.add(i)})}
+  const out=[];for(const sheet of fogli){const g=[];T(X(await get(sheet)),'row').forEach(rw=>{const r=[];T(rw,'c').forEach(c=>{const ref=c.getAttribute('r')||'',L=ref.replace(/\d+/g,'');let j=0;for(const ch of L)j=j*26+ch.charCodeAt(0)-64;j--;
+    const t=c.getAttribute('t'),v=T(c,'v')[0],val=v?v.textContent:'';let x;
+    if(t==='s')x=ss[+val];else if(t==='inlineStr')x=T(c,'t').map(z=>z.textContent).join('');else if(t==='str'||t==='b'||t==='e')x=val;
+    else{x=val===''?'':+val;if(typeof x==='number'&&x>=20000&&x<80000&&dateSt.has(+c.getAttribute('s')))x=bkSer(x)}
+    r[j<0?r.length:j]=x});g.push([...r].map(c=>c===undefined?'':c))});out.push(g)}
+  return out}
 // ---- consiglia a un amico: link alla pagina di presentazione (spiega anche come installarla) e codice QR
 const SHARE_URL='https://prosperialfonso.com/casa-in-ordine.html',SHARE_TXT='Casa in Ordine: spese, scadenze, bollette e documenti di casa in un\'unica app. Gratis e senza pubblicità.';
 function copyLink(){const ok=()=>toast('Link copiato: incollalo dove vuoi');if(navigator.clipboard)navigator.clipboard.writeText(SHARE_URL).then(ok,()=>toast(SHARE_URL));else toast(SHARE_URL)}
