@@ -1477,7 +1477,7 @@ function bancaSheet(){const vis=bk.items.filter(i=>i.r.d>=bk.da&&!i.dup),dup=bk.
     else setTimeout(()=>ask('Scrivi il saldo del conto','Per far tornare i conti con la banca, scrivi il saldo che vedi oggi nell\'home banking: da lì in poi l\'app aggiunge e toglie i movimenti nuovi.','Scrivi il saldo',contoSheet,false,null,'Più tardi'),2400)};
   openSh('M')}
 $('fBanca').onclick=()=>{closeSheet();setTimeout(()=>$('mBanca').onclick(),260)};
-$('mBanca').onclick=()=>{closeMenu();ask('Importa movimenti della banca','Nell\'home banking scarica la lista dei movimenti del conto in formato QIF (detto anche Money o Quicken), Excel o CSV. Se c\'è, è consigliato il QIF: è uguale per tutte le banche. Il file viene letto solo su questo dispositivo, non va da nessuna parte.','Scegli il file',()=>$('bancaFile').click(),false,null,'Annulla')};
+$('mBanca').onclick=()=>{closeMenu();ask('Importa movimenti della banca','Nell\'home banking scarica la lista dei movimenti del conto in formato QIF (detto anche Money o Quicken), Excel o CSV. Se c\'è, è consigliato il QIF: è uguale per tutte le banche. I movimenti vengono divisi in automatico per categoria. Il file viene letto solo su questo dispositivo, non va da nessuna parte.','Scegli il file',()=>$('bancaFile').click(),false,null,'Annulla')};
 // errori dell'import: in una finestra, così si fa in tempo a leggerli
 const bkErr=t=>ask('File non letto',t,'Ho capito',null,false,null,false);
 $('bancaFile').onchange=e=>{const f=e.target.files[0];$('bancaFile').value='';if(!f)return;
