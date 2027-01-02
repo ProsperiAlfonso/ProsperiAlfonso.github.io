@@ -14,7 +14,7 @@ Da non confondere con omonimi: questo Alfonso Prosperi lavora nell'informatica e
 ## Volontariato
 
 - [Da Roseto a Seul](https://sacrocuore-roseto.github.io/seul/): raccolta fondi online per una parrocchia, per aiutare un gruppo di giovani a partecipare alla Giornata Mondiale della Gioventù di Seul 2027. Alfonso ha curato il sito e la parte tecnica
-- Panettoni solidali: web app ad accesso riservato per la vendita benefica di panettoni di Natale di una parrocchia (prenotazioni, scorte e rendiconto per venditore)
+- Panettoni solidali: web app ad accesso riservato per la vendita benefica di panettoni di Natale di una parrocchia (prenotazioni, scorte e rendiconto)
 
 ## eBook
 
